@@ -1,0 +1,21 @@
+/* frontend/src/index.css — body + ส่วนกลางที่ไม่อยู่ใต้ .cctv-app (reset อยู่ใน styles/preflight.css) */
+body {
+  font-family: var(--font-sans);
+  background-color: #f4f6fa;
+  color: #0f172a;
+  margin: 0;
+}
+
+/* ป้ายผู้พัฒนา (มาตรฐานทุกแอป) — วางกลางแถบบน (TopBar สูง 56px) ซึ่งว่างระหว่างโลโก้กับช่องค้นหา
+ * ⚠️ ไม่วางมุมขวาล่างตามแบบมาตรฐาน: ตรงนั้นมีปุ่มซูมของแผนผังบังป้ายมิด และแถบล่างก็เต็มด้วยสถานะ monitor
+ * z-index สูงกว่า TopBar (100) แต่ต่ำกว่า modal (200) · จอแคบ (< 1100px) ช่องว่างไม่พอ → ย้ายไปลอยเหนือแถบล่าง */
+.dev-credit {
+  position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 150; pointer-events: none;
+  padding: 2px 12px; line-height: 20px;
+  border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .88); backdrop-filter: blur(6px);
+  color: var(--muted); font-size: 11px; box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+}
+.dev-credit b { color: var(--accent); font-weight: 700; }
+@media (max-width: 1100px) { .dev-credit { top: auto; bottom: 40px; left: auto; right: 16px; transform: none; } }
+@media print { .dev-credit { display: none; } }

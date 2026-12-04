@@ -1,4 +1,4 @@
-// สร้างข้อมูลตัวอย่าง (mock) ผ่าน API — ใช้ได้ทั้งโหมด in-memory และ MariaDB
+// backend/scripts/seed-mock.js — สร้างข้อมูลตัวอย่าง (mock) ผ่าน API — ใช้ได้ทั้งโหมด in-memory และ MariaDB
 //
 //   npm run seed                      สร้างแผนผัง 2 ชั้น + อุปกรณ์ตัวอย่าง
 //   npm run seed -- --clear           ลบเฉพาะข้อมูล mock ที่สคริปต์นี้สร้าง
@@ -11,6 +11,8 @@
 //   127.0.0.x  → ตอบเสมอ (online)
 //   192.0.2.x  → TEST-NET ไม่มีเครื่องจริง (offline หลังหลุดครบเกณฑ์)
 //   ไม่มี IP   → unknown,  status: 'maintenance' → หยุด ping
+'use strict';
+
 
 require('dotenv').config();
 const zlib = require('zlib');
@@ -20,8 +22,11 @@ const opt = (name, def) => {
   const i = args.indexOf(`--${name}`);
   return i !== -1 && args[i + 1] ? args[i + 1] : def;
 };
-const BASE = `${opt('url', `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '')}/api`;
-const SECRET = opt('secret', process.env.ADMIN_SECRET || 'admin');
+// ⚠️ APP_BASE ต้องตรงกับ backend/config/env.js — API อยู่ที่ http://host:port/MECHA-PE-IOT-MONITOR/api
+const APP_BASE = (process.env.APP_BASE || '/MECHA-PE-IOT-MONITOR').replace(/\/+$/, '');
+const BASE = `${opt('url', `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '')}${APP_BASE}/api`;
+// ต้องตรงกับ ADMIN_SECRET ที่ backend ใช้ (header x-admin-secret = สิทธิ์ ADMIN) — backend ไม่ได้ตั้ง = สคริปต์ใช้ไม่ได้
+const SECRET = opt('secret', process.env.ADMIN_SECRET || '');
 const CLEAR = args.includes('--clear');
 const MOCK = '[MOCK]';
 

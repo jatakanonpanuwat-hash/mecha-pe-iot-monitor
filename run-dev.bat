@@ -1,15 +1,20 @@
 @echo off
-title Monitoring Device dev server (close this window to stop)
-cd /d "%~dp0frontend"
-if not exist node_modules (
-  echo Installing packages for the first time...
-  call npm install
+rem run-dev.bat - start backend (:5000) and frontend (:3000) in separate windows (dev machine)
+title MECHA PE IoT Monitor dev
+cd /d "%~dp0"
+if not exist backend\node_modules (
+  echo Installing backend packages for the first time...
+  pushd backend & call npm install & popd
 )
+if not exist frontend\node_modules (
+  echo Installing frontend packages for the first time...
+  pushd frontend & call npm install & popd
+)
+start "Monitor backend :5000 (close to stop)" cmd /k "cd /d %~dp0backend && npm run dev"
+start "Monitor frontend :3000 (close to stop)" cmd /k "cd /d %~dp0frontend && npm start"
 echo.
-echo Starting Monitoring Device at http://localhost:5173/monitoring-device/
-echo Keep this window open. Edits to the code refresh the browser automatically.
+echo Backend : http://localhost:5000/MECHA-PE-IOT-MONITOR/api/health
+echo Frontend: http://localhost:3000/MECHA-PE-IOT-MONITOR/
+echo Close the two server windows to stop. If a port is busy, close the other program and run this file again.
 echo.
-call npm run dev
-echo.
-echo The server stopped. If port 5173 is busy, close the other window and run this file again.
 pause

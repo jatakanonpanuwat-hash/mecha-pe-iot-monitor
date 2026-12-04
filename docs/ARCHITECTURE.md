@@ -1,157 +1,186 @@
 # โครงสร้างโค้ด & วิธีทำงานต่อ
 
 เอกสารนี้สำหรับคนในทีมที่จะแก้ / เพิ่มฟีเจอร์ — อ่านจบแล้วควรรู้ว่าโค้ดแต่ละส่วนอยู่ที่ไหนและต้องแก้กี่ไฟล์
-(วิธีติดตั้ง / รัน / นำเข้าข้อมูล ดูที่ [README.md](../README.md))
+(วิธีติดตั้ง / รัน / นำเข้าข้อมูล ดูที่ [README.md](../README.md)) · โครงตามมาตรฐาน Korn Web Stack
 
 ## ภาพรวม
 
 ```
-เบราว์เซอร์ (React)  ──HTTP /api/...──▶  backend (Express)  ──▶  MariaDB  หรือ  data/store.json
-                                            │
-                                            └─ ทุก 60 วิ: ping / TCP / SNMP อุปกรณ์ทุกตัว ─▶ Telegram (เมื่อสถานะเปลี่ยน)
+เบราว์เซอร์ (React CRA)
+   │  GET /MECHA-PE-IOT-MONITOR/...        ──▶ Apache เสิร์ฟ frontend/build (+ RewriteRule ส่ง index.html)
+   │  /MECHA-PE-IOT-MONITOR/api/...        ──▶ Apache reverse proxy ──▶ backend (Express :5000) ──▶ MariaDB หรือ data/store.json
+   │                                                                     │
+   │                                                                     └─ ทุก 60 วิ: ping / TCP / SNMP อุปกรณ์ทุกตัว ─▶ Telegram (เมื่อสถานะเปลี่ยน)
 ```
 
-- **frontend** ไม่มี state ฝั่ง server — ดึงข้อมูลจาก API ทุก 15 วินาที (`POLL_MS` ใน `MonitorApp.tsx`)
+- **frontend** ไม่มี state ฝั่ง server — ดึงข้อมูลจาก API ทุก 15 วินาที (`POLL_MS` ใน `MonitorApp.js`)
 - **backend** เป็นตัวเดียวที่คุยกับฐานข้อมูลและอุปกรณ์ในเครือข่าย ต้องรันบนเครื่องที่อยู่วง LAN เดียวกับอุปกรณ์
-- production: `npm run build` ใน frontend เขียนไฟล์ไปที่ `backend/build/` แล้ว backend เสิร์ฟทั้งเว็บและ API ที่ port 5000
+- **Express ไม่เสิร์ฟหน้าเว็บ** (ไม่มี `express.static(build)` / SPA fallback) — เสิร์ฟเฉพาะ API และไฟล์ที่อัปโหลด (`/api/uploads`)
+- dev: `npm start` (port 3000) ยิง API ข้ามพอร์ตไป `REACT_APP_API_ORIGIN` (ไม่ใช้ CRA proxy)
+- **APP_BASE `/MECHA-PE-IOT-MONITOR`** ต้องตรงกัน 4 ที่: `backend/config/env.js` · `frontend/src/utils/config.js` · `homepage` ใน `frontend/package.json` · config Apache
 
 ## Backend (`backend/`)
 
 ```
 backend/
-├── index.js              จุดเริ่ม (แค่ require src/server.js)
-├── src/
-│   ├── server.js         เริ่มระบบ: เตรียมที่เก็บข้อมูล → เปิด port → เริ่ม monitor + ซิงก์ Excel
-│   ├── app.js            ประกอบ Express: middleware → ไฟล์ static → auth → routes
-│   ├── config.js         ค่าตั้งจาก .env ทั้งหมด (ที่เดียวที่อ่าน process.env)
-│   ├── auth.js           login, บัญชีผู้ใช้, สิทธิ์ Admin / Editor, route /api/auth/* และ /api/users
-│   ├── db/
-│   │   ├── memory.js     โหมดไม่มี DB: ข้อมูลใน RAM + บันทึกลง data/store.json ทุก 3 วิ
-│   │   ├── mariadb.js    connection pool + query()
-│   │   └── schema.js     สร้างตาราง / เติมคอลัมน์ / ย้ายข้อมูล CCTV เดิม (รันทุกครั้งที่เริ่ม)
-│   ├── models/           อ่าน-เขียนข้อมูลแต่ละชนิด (ทำงานได้ทั้ง 2 โหมด)
-│   │   ├── devices.js    อุปกรณ์
-│   │   ├── maps.js       แผนผัง
-│   │   ├── logs.js       ประวัติการทำงาน + สถิติ Dashboard
-│   │   ├── history.js    ผลตรวจรายชั่วโมง (กราฟ uptime)
-│   │   ├── snapshots.js  สแนปช็อตรายการอุปกรณ์รายปี
-│   │   ├── catalog.js    รายการ ประเภท / สถานะ / โซน
-│   │   ├── settings.js   ค่าตั้งระบบ (key/value) + ค่าเริ่มต้น
-│   │   └── tutorials.js  รายการคู่มือ (เก็บเป็น JSON ในค่าตั้ง TUTORIALS — ไม่มีตาราง)
-│   ├── services/         งานที่ไม่ใช่แค่อ่าน-เขียนข้อมูล
-│   │   ├── checks.js     ตรวจอุปกรณ์ 1 ครั้ง: ping / TCP / SNMP
-│   │   ├── monitor.js    รอบตรวจอัตโนมัติ + ตัดสินสถานะ online / warning / offline
-│   │   ├── telegram.js   แจ้งเตือน Telegram (รวมทั้งรอบเป็นข้อความเดียว)
-│   │   ├── xlsx-sync.js  นำเข้ากล้องจาก Excel + เฝ้าไฟล์ซิงก์อัตโนมัติ
-│   │   ├── xlsx-template.js  สร้างเทมเพลต Excel กรอกข้อมูลกล้อง (คอลัมน์ต้องตรงกับ toDevice ใน lib/xlsx.js)
-│   │   └── network.js    สถานะเน็ต / WiFi / IP ของ server (แถบล่างของเว็บ)
-│   ├── routes/           HTTP API — 1 ไฟล์ต่อ 1 กลุ่ม (เขียน path เต็ม /api/... ค้นด้วย Ctrl+Shift+F ได้เลย)
-│   │   ├── system.js     /api/health, /api/network, /api/admin/*
-│   │   ├── devices.js    /api/devices/**
-│   │   ├── import.js     /api/import/xlsx/**
-│   │   ├── monitor.js    /api/monitor/**
-│   │   ├── catalog.js    /api/catalog/**
-│   │   ├── maps.js       /api/maps/**
-│   │   ├── logs.js       /api/logs/**, /api/stats/events
-│   │   ├── settings.js   /api/settings, /api/telegram/**
-│   │   └── tutorials.js  /api/tutorials/** (คู่มือ — ไฟล์อยู่ใน uploads/tutorial-*)
-│   └── lib/
-│       ├── xlsx.js       ตัวอ่านไฟล์ .xlsx (ไม่ใช้ package)
-│       ├── xlsx-writer.js  ตัวเขียนไฟล์ .xlsx (ไม่ใช้ package)
-│       └── uploads.js    รับไฟล์อัปโหลด (multer) + บันทึก/ลบใน uploads/
-├── scripts/              สคริปต์ที่รันด้วยมือ (เรียก API ของ backend ที่รันอยู่)
-│   ├── seed-mock.js          npm run seed
-│   ├── import-from-sheet.js  npm run import:sheet
-│   └── import-from-xlsx.js   npm run import:xlsx
-├── data/                 (ไม่อยู่ใน git) store.json + ไฟล์ Excel ประจำโปรเจกต์
-├── uploads/              (ไม่อยู่ใน git) รูปแผนผัง / ไอคอนที่อัปโหลด
-└── build/                (ไม่อยู่ใน git) frontend ที่ build แล้ว
+├── index.js              bootstrap: trust proxy, cors, json → uploads static → identify → mount routes → notFoundApi → errorHandler → start()
+├── config/env.js         ค่าตั้งจาก .env ทั้งหมด (ที่เดียวที่อ่าน process.env) · โหมด DB ต้องมี JWT_SECRET ไม่งั้น exit
+├── middleware/
+│   ├── errorHandler.js   AppError(ข้อความ, status), wrap(), errorHandler (500 = ข้อความกลาง), notFoundApi (404 JSON)
+│   ├── auth.js           identify (อ่าน token / x-admin-secret ทุก request) · requireLogin / requireEditor / requireAdmin · actorName
+│   └── rateLimit.js      จำกัดจำนวนครั้ง (login / บัตร / สมัคร) — เขียนเอง ไม่ใช้ package
+├── services/
+│   ├── auth.js           pure: bcryptjs hash/verify, JWT sign/verify, publicUser, normalizeRfid, ROLES · initSecret (โหมดไฟล์)
+│   ├── checks.js         ตรวจอุปกรณ์ 1 ครั้ง: ping / TCP / SNMP
+│   ├── monitor.js        รอบตรวจอัตโนมัติ + ตัดสินสถานะ online / warning / offline
+│   ├── telegram.js       แจ้งเตือน Telegram (รวมทั้งรอบเป็นข้อความเดียว)
+│   ├── xlsx-sync.js      นำเข้ากล้องจาก Excel + เฝ้าไฟล์ซิงก์อัตโนมัติ
+│   ├── xlsx-template.js  สร้างเทมเพลต Excel กรอกข้อมูลกล้อง (คอลัมน์ต้องตรงกับ toDevice ใน utils/xlsx.js)
+│   └── network.js        สถานะเน็ต / WiFi / IP ของ server (แถบล่างของเว็บ)
+├── db/
+│   ├── pool.js           mysql2 pool (สร้างตอนใช้ครั้งแรก, timezone +07:00) + query() / bulkInsert()
+│   ├── memory.js         โหมดไม่มี DB: ข้อมูลใน RAM + บันทึกลง data/store.json ทุก 3 วิ
+│   ├── schema.js         สร้างตาราง / เติมคอลัมน์ / ย้ายข้อมูล CCTV เดิม / ตาราง users (รันทุกครั้งที่เริ่ม)
+│   ├── migrate.js        npm run db:apply (รัน schema.js ครั้งเดียวแล้วจบ)
+│   ├── users.js          ผู้ใช้ + logAction (มีแค่ findByUsernameWithPassword ที่อ่านรหัสผ่าน)
+│   ├── devices.js        อุปกรณ์
+│   ├── maps.js           แผนผัง
+│   ├── logs.js           ประวัติการทำงาน + สถิติ Dashboard
+│   ├── history.js        ผลตรวจรายชั่วโมง (กราฟ uptime)
+│   ├── snapshots.js      สแนปช็อตรายการอุปกรณ์รายปี
+│   ├── catalog.js        รายการ ประเภท / สถานะ / โซน
+│   ├── settings.js       ค่าตั้งระบบ (key/value) + ค่าเริ่มต้น
+│   └── tutorials.js      รายการคู่มือ (เก็บเป็น JSON ในค่าตั้ง TUTORIALS — ไม่มีตาราง)
+├── routes/               HTTP API — express.Router() ต่อกลุ่ม mount ที่ `${APP_BASE}/api/<กลุ่ม>`
+│   ├── auth.js           /auth/login, /auth/login-card, /auth/register, /auth/me, /auth/password, /auth/logout
+│   ├── users.js          /users (ADMIN ทั้งไฟล์)
+│   ├── devices.js        /devices/**
+│   ├── import.js         /import/xlsx/**
+│   ├── monitor.js        /monitor/**
+│   ├── catalog.js        /catalog/**
+│   ├── maps.js           /maps/**
+│   ├── tutorials.js      /tutorials/** (ไฟล์อยู่ใน uploads/tutorial-*)
+│   ├── system.js         /health, /network, /admin/check      ┐ 3 ไฟล์นี้ mount ที่ `${APP_BASE}/api` ตรง ๆ
+│   ├── logs.js           /logs/**, /stats/events               │ เพราะมีหลาย prefix
+│   └── settings.js       /settings, /telegram/**               ┘
+├── utils/
+│   ├── xlsx.js           ตัวอ่านไฟล์ .xlsx (ไม่ใช้ package)
+│   ├── xlsx-writer.js    ตัวเขียนไฟล์ .xlsx (ไม่ใช้ package)
+│   └── uploads.js        รับไฟล์อัปโหลด (multer) + บันทึก/ลบใน uploads/
+├── scripts/              สคริปต์ที่รันด้วยมือ
+│   ├── user.js               npm run user:add | user:passwd | user:disable | user:card | user:list (เขียน store ตรง — โหมดไฟล์ต้องปิด backend ก่อน)
+│   ├── seed-mock.js          npm run seed          ┐ เรียก API ของ backend ที่รันอยู่
+│   ├── import-from-sheet.js  npm run import:sheet  │ ด้วย header x-admin-secret
+│   └── import-from-xlsx.js   npm run import:xlsx   ┘ (ต้องตั้ง ADMIN_SECRET)
+├── data/                 store.json + ไฟล์ Excel ประจำโปรเจกต์ — ถูก .gitignore แต่ไฟล์ mock ถูก force-add ไว้แล้ว (อย่าลบ/สร้างใหม่โดยไม่ตั้งใจ)
+└── uploads/              รูปแผนผัง / ไอคอน / คู่มือที่อัปโหลด — เหมือน data/ (ภาพแผนผังจริงถูก force-add ไว้)
 ```
 
 ### ทิศทางการเรียกกัน
 
 ```
-routes/  ──▶  services/  ──▶  models/  ──▶  db/
-   └──────────────────────────▶ models/
+routes/  ──▶  services/  ──▶  db/<ชนิดข้อมูล>.js  ──▶  db/pool.js หรือ db/memory.js
+   └──────────────────────────▶ db/<ชนิดข้อมูล>.js
 ```
 
-- **routes** รับ request, ตรวจ input, เรียก models/services, ตอบ JSON — ไม่เขียน SQL เอง
-- **models** เป็นที่เดียวที่แตะ `query()` และ `mem` — ทุกฟังก์ชันมี 2 ทาง: `if (!USE_DB) { ...mem... }` กับ SQL
-- **services** ไม่ require routes; models ไม่ require services
-- ข้อยกเว้นเดียว: `models/catalog.js` ↔ `models/devices.js` เรียกกันไปมา — catalog จึง `require('./devices')` *ในฟังก์ชัน* แทนด้านบนไฟล์ (กัน require วน) ถ้าเพิ่มคู่แบบนี้อีกให้ทำแบบเดียวกัน
+- **routes** รับ request, ตรวจ input, เรียก db/services, ตอบ JSON — ไม่เขียน SQL เอง
+- **db/<ชนิดข้อมูล>.js** เป็นที่เดียวที่แตะ `query()` และ `mem` — ทุกฟังก์ชันมี 2 ทาง: `if (!USE_DB) { ...mem... }` กับ SQL
+- **services** ไม่ require routes; db ไม่ require services (ยกเว้น `services/auth.initSecret` อ่านค่าตั้งผ่าน db/settings)
+- ข้อยกเว้นเดียว: `db/catalog.js` ↔ `db/devices.js` เรียกกันไปมา — catalog จึง `require('./devices')` *ในฟังก์ชัน* แทนด้านบนไฟล์ (กัน require วน) ถ้าเพิ่มคู่แบบนี้อีกให้ทำแบบเดียวกัน
 
 ### กติกาที่ต้องรู้
 
 1. **ทุกการเปลี่ยนข้อมูลต้องทำทั้ง 2 โหมด** — MariaDB และไฟล์ (`mem`) ทดสอบโหมดไฟล์ได้ง่ายสุด: ไม่ต้องมี `.env`
-2. **สิทธิ์**: route ที่แก้ข้อมูลต้องใส่ `requireEditor` (เพิ่ม/แก้/ลบอุปกรณ์) หรือ `requireAdmin` (ตั้งค่า, แผนผัง, นำเข้า, ผู้ใช้) — ได้มาจากพารามิเตอร์ของไฟล์ route
-3. **ชื่อผู้แก้** ไม่ต้องรับจาก client: `auth.js` ใส่ `req.body.employee_id / employee_name` จากบัญชีที่ login ให้แล้ว
-4. **บันทึก Log** ทุกครั้งที่ข้อมูลเปลี่ยนด้วย `addLog({ action, device_id, details, ... })`
-5. **ข้อความ error** ที่ผู้ใช้เห็นเป็นภาษาไทย `res.status(4xx).json({ error: '...' })` — หน้าเว็บแสดงข้อความนี้ตรง ๆ
-6. **IP / hostname** ที่จะส่งเข้าคำสั่ง ping ต้องผ่าน `HOST_RE` (services/checks.js) เสมอ
-7. Comment เขียนภาษาไทย อธิบาย *ทำไม* ไม่ใช่ *ทำอะไร*
+2. **handler**: `router.get('/', wrap(async (req, res) => { … res.json(x); }))` — `wrap` แค่ส่ง error เข้า `next` ไม่ได้ตอบให้
+3. **error ที่ผู้ใช้เห็น**: `throw new AppError('ข้อความไทย', 400)` เท่านั้น (ลำดับ ข้อความ ก่อน status) — error อื่นตอบ 500 ข้อความกลาง ไม่หลุดข้อความ SQL · หน้าเว็บแสดง `error` ตรง ๆ
+4. **สิทธิ์**: `requireEditor` (USER/ADMIN — เพิ่ม/แก้/ลบอุปกรณ์, ping ทั้งหมด) หรือ `requireAdmin` (ตั้งค่า, แผนผัง, นำเข้า, คู่มือ, ผู้ใช้) จาก `middleware/auth.js` — `identify` ค้นผู้ใช้ใน store ทุก request (ปิดบัญชี/ลดสิทธิ์มีผลทันที) · `x-admin-secret` = ADMIN
+5. **ชื่อผู้แก้** ไม่ต้องรับจาก client: `identify` ใส่ `req.body.employee_id / employee_name` จากบัญชีที่ login ให้แล้ว (log ใช้ `actorName(req)`)
+6. **รหัสบัตร (rfid) เป็นความลับ** — ไม่อยู่ใน token / `/auth/me` / `publicUser` / log / Excel · ส่งออกเฉพาะ `GET /users` (ADMIN)
+7. **บันทึก Log** ทุกครั้งที่ข้อมูลเปลี่ยนด้วย `addLog({ action, device_id, details, ... })`
+8. **IP / hostname** ที่จะส่งเข้าคำสั่ง ping ต้องผ่าน `HOST_RE` (services/checks.js) เสมอ
+9. SQL: parameterize เสมอ · ชื่อคอลัมน์ที่ต่อ SQL ตรง ๆ ต้อง whitelist (เช่น `UPDATABLE` ใน db/users.js, `DEVICE_FIELDS`)
+10. ทุกไฟล์บรรทัดแรกบอก path + หน้าที่ · comment ภาษาไทย อธิบาย *ทำไม* ไม่ใช่ *ทำอะไร* · ใช้ ⚠️ กับจุดที่ต้องแก้หลายที่พร้อมกัน
 
 ## Frontend (`frontend/src/`)
 
 ```
 src/
-├── main.tsx, app/App.tsx, app/routes.tsx   จุดเริ่ม (มีหน้าเดียว: MonitorApp)
-├── app/
-│   ├── types/monitor.ts      type ของข้อมูลจาก API (Device, MapItem, LogEntry, ...) + helper เล็ก ๆ
-│   ├── utils/monitorClient.ts ฟังก์ชันเรียก API ทั้งหมด (ใส่ token ให้เอง)
-│   ├── components/ui/        ปุ่ม / input / กล่องยืนยัน (confirmDialog) ที่ใช้ทั่วไป
-│   └── monitor/
-│       ├── MonitorApp.tsx    ตัวหลัก: ถือ state ทั้งหมด (อุปกรณ์, แผนผัง, หน้าปัจจุบัน, modal) แล้วส่งลงไป
-│       ├── layout/           โครงหน้าจอ: TopBar, Rail (เมนูซ้าย), SlidePanel (รายการข้างแผนผัง), BottomBar
-│       ├── map/              แผนผัง: Viewer (ซูม/ลาก/หมุด), PlacePanel (ฟอร์มวางอุปกรณ์), DirectionDial (ทิศกล้อง), ExportMapDialog (ตั้งค่า Export รูป) + exportMapImage (วาดรูปพร้อมหมุด) + exportLayout (จัดหมุด/ป้ายไม่ให้ซ้อน)
-│       ├── devices/          ฟอร์มและหน้าต่างอุปกรณ์: DeviceModal, AddDeviceModal, DeviceHistory (กราฟ) + ช่องกรอกที่ใช้ร่วมกัน
-│       ├── pages/            หน้าเต็มจอ: Dashboard, ตารางอุปกรณ์, Log, Tutorial (คู่มือ), Settings
-│       ├── settings/         ส่วนย่อยของหน้า Settings: จัดการรายการ, Excel, ผู้ใช้, Telegram, Ping ทั้งหมด
-│       └── shared/           ใช้หลายที่: auth (login/สิทธิ์), catalog (ไอคอน/สี/ป้ายสถานะ), ColumnChart
-└── styles/monitor.css        สไตล์ทั้งแอป (class ขึ้นต้นด้วย .cctv-app)
+├── index.js                  โหลดฟอนต์ + CSS (tokens → preflight → index.css → monitor.css) แล้ว render
+├── App.js                    BrowserRouter basename={APP_BASE} + หน้าเดียว MonitorApp + ป้าย dev-credit
+├── index.css                 body + ป้าย dev-credit
+├── styles/
+│   ├── tokens.css            ตัวแปรฟอนต์/สี
+│   ├── preflight.css         reset ของ Tailwind v4 ที่ก๊อปมา (monitor.css อิงค่าตั้งต้นพวกนี้ — ห้ามลบ)
+│   └── monitor.css           สไตล์ทั้งแอป (class อยู่ใต้ .cctv-app) — popover ตัวกรอง .mc-colf อยู่นอก .cctv-app เพราะ render ใน body
+├── utils/
+│   ├── config.js             API_ORIGIN, APP_BASE, API_BASE
+│   ├── api.js                ฟังก์ชันเรียก API ทั้งหมด (แนบ Bearer token ให้เอง, 401 = ล้าง session อย่างเดียว)
+│   ├── auth.js               session { token, user } ใน localStorage · useSession / isAdmin / canEdit / ROLES
+│   ├── exportExcel.js        ดาวน์โหลดตารางเป็น .xlsx ตามตัวกรอง (write-excel-file โหลดตอนกด)
+│   └── monitor.js            helper เล็ก ๆ ของข้อมูลอุปกรณ์ (isPlaced, needsPlacement, formatAgo)
+└── components/
+    ├── MonitorApp.js         ตัวหลัก: ถือ state ทั้งหมด (อุปกรณ์, แผนผัง, หน้าปัจจุบัน, modal, session) แล้วส่งลงไป
+    ├── layout/               โครงหน้าจอ: TopBar, Rail (เมนูซ้าย), SlidePanel (รายการข้างแผนผัง), BottomBar
+    ├── map/                  แผนผัง: Viewer, PlacePanel, DirectionDial, ExportMapDialog + exportMapImage + exportLayout
+    ├── devices/              ฟอร์มและหน้าต่างอุปกรณ์: DeviceModal, AddDeviceModal, DeviceHistory (กราฟ), ExportCsvDialog + ช่องกรอกร่วม
+    ├── pages/                หน้าเต็มจอ: Dashboard, ตารางอุปกรณ์, Log, Tutorial (คู่มือ), Settings
+    ├── settings/             ส่วนย่อยของหน้า Settings: จัดการรายการ, Excel, ผู้ใช้งาน (Users.js), Telegram, Ping ทั้งหมด
+    ├── shared/               ใช้หลายที่: auth (login 3 แท็บ / เมนูผู้ใช้ / context สิทธิ์), catalog (ไอคอน/สี/ป้ายสถานะ), ExportButton, ColumnChart
+    ├── table/                ตัวกรอง/เรียงหัวคอลัมน์แบบ Excel: useDataTable + ColumnFilter + dataTable (pure, มี test)
+    └── ui/confirm.js         กล่องยืนยัน confirmDialog()
 ```
 
-- ข้อมูลไหลทางเดียว: `MonitorApp` โหลดผ่าน `monitorClient.ts` → ส่ง props ลงไป → ลูกเรียก callback ขึ้นมาเมื่อต้องการแก้
-- ข้อมูลที่ทุกที่ใช้ส่งผ่าน context แทน props: `useCatalog()` (shared/catalog.tsx), `useAuth()` (shared/auth.tsx)
-- ซ่อนปุ่มตามสิทธิ์ด้วย `useAuth()` → `canEdit` / `isAdmin` (backend ตรวจสิทธิ์ซ้ำเสมอ ซ่อนปุ่มอย่างเดียวไม่พอ)
+- ข้อมูลไหลทางเดียว: `MonitorApp` โหลดผ่าน `utils/api.js` → ส่ง props ลงไป → ลูกเรียก callback ขึ้นมาเมื่อต้องการแก้
+- ข้อมูลที่ทุกที่ใช้ส่งผ่าน context แทน props: `useCatalog()` (shared/catalog.js), `useAuth()` (shared/auth.js)
+- ซ่อนปุ่มตามสิทธิ์ด้วย `useAuth()` → `canEdit` (USER/ADMIN) / `isAdmin` — backend ตรวจสิทธิ์ซ้ำเสมอ ซ่อนปุ่มอย่างเดียวไม่พอ
+- token หมดอายุ / บัญชีถูกปิดระหว่างใช้งาน: `api.js` ล้าง session → `MonitorApp` ฟัง `onSessionChange` แล้วเปิดหน้าต่าง login พร้อมข้อความ (ไม่ redirect)
+- ไฟล์อัปโหลดเก็บ URL เป็น `/api/uploads/x` → แสดงผ่าน `resolveUploadUrl()` (shared/catalog.js) ที่ต่อ API_ORIGIN + APP_BASE
+
+### ตารางรายการ (มาตรฐานทุกตาราง)
+
+ตารางที่แสดงรายการ (List อุปกรณ์, ประวัติ, ผู้ใช้งาน) ต้องมีครบ 3 อย่าง:
+
+1. ครอบ `<div className="table-wrap"><table>` → หัวตาราง + คอลัมน์แรกค้าง
+2. `const dt = useDataTable(rowsที่กรองแล้ว, COLS)` → หัวคอลัมน์ใช้ `dt.th('key', 'ชื่อ')`, แสดง `dt.rows`, วาง `<FilterBar dt={dt} />` เหนือตาราง
+3. `<ExportButton name title filter={describeFilter([...])} columns={EXCEL_COLS} rows={dt.rows} />` — **ห้ามใส่ข้อมูลลับ** (รหัสบัตร, snmp_community, token) ใน columns
 
 ## สูตรงานที่เจอบ่อย
 
 ### เพิ่ม API ใหม่
-1. เพิ่ม route ในไฟล์ที่ตรงกลุ่มใน `backend/src/routes/` (กลุ่มใหม่: สร้างไฟล์ใหม่แบบเดียวกัน แล้วเพิ่มใน `ROUTES` ของ `src/app.js`)
-2. งานอ่าน-เขียนข้อมูลใส่ใน `src/models/` (ทั้ง 2 โหมด)
-3. เพิ่มฟังก์ชันเรียกใน `frontend/src/app/utils/monitorClient.ts` + type ใน `types/monitor.ts`
+1. เพิ่ม route ในไฟล์ที่ตรงกลุ่มใน `backend/routes/` (กลุ่มใหม่: สร้าง `express.Router()` ไฟล์ใหม่ แล้ว `app.use(\`${API}/<กลุ่ม>\`, …)` ใน `index.js` ก่อน `notFoundApi`)
+2. งานอ่าน-เขียนข้อมูลใส่ใน `backend/db/<ชนิดข้อมูล>.js` (ทั้ง 2 โหมด)
+3. เพิ่มฟังก์ชันเรียกใน `frontend/src/utils/api.js`
 4. เพิ่มแถวในตาราง API ของ README
 
 ### เพิ่มฟิลด์ให้อุปกรณ์ (เช่น "วันหมดประกัน")
-1. `backend/src/db/schema.js` → `DEVICE_COLUMNS` (MariaDB เติมคอลัมน์ให้เองตอน restart)
-2. `backend/src/models/devices.js` → `DEVICE_FIELDS` (ไม่ใส่ = API ทิ้งค่านี้)
+1. `backend/db/schema.js` → `DEVICE_COLUMNS` (MariaDB เติมคอลัมน์ให้เองตอน restart)
+2. `backend/db/devices.js` → `DEVICE_FIELDS` (ไม่ใส่ = API ทิ้งค่านี้)
 3. ถ้าเป็นตัวเลข/boolean: แปลงใน `normalizeDevice()`
-4. `frontend/src/app/types/monitor.ts` → `interface Device`
-5. ช่องกรอกใน `devices/DeviceModal.tsx` (+ `AddDeviceModal.tsx`, `map/PlacePanel.tsx` ถ้าต้องกรอกตอนเพิ่ม) และคอลัมน์ใน `pages/DeviceTablePage.tsx`
+4. ช่องกรอกใน `components/devices/DeviceModal.js` (+ `AddDeviceModal.js`, `map/PlacePanel.js` ถ้าต้องกรอกตอนเพิ่ม)
+5. คอลัมน์ใน `pages/DeviceTablePage.js` (`listColumns()` — ทั้งตัวกรองหัวคอลัมน์และ Excel)
 
 ### เพิ่มค่าตั้งระบบ
-1. ค่าเริ่มต้นใน `SETTING_DEFAULTS` (`backend/src/models/settings.js`)
-2. ถ้าหน้าเว็บต้องอ่าน/แก้: เพิ่มใน `PUBLIC_SETTINGS` (`backend/src/routes/settings.js`) — **ห้ามใส่ค่าลับ**
-3. `AppSettings` ใน `frontend/src/app/types/monitor.ts` + ช่องกรอกใน `pages/SettingsPage.tsx`
+1. ค่าเริ่มต้นใน `SETTING_DEFAULTS` (`backend/db/settings.js`)
+2. ถ้าหน้าเว็บต้องอ่าน/แก้: เพิ่มใน `PUBLIC_SETTINGS` (`backend/routes/settings.js`) — **ห้ามใส่ค่าลับ**
+3. ช่องกรอกใน `components/pages/SettingsPage.js`
 
 ### เพิ่มวิธีตรวจอุปกรณ์ (เช่น HTTP)
-1. เขียนฟังก์ชันตรวจใน `backend/src/services/checks.js` คืน `{ alive, latency }` แล้วเพิ่มใน `CHECK_METHODS`, `runCheck`, `checkMethodLabel`
-2. รายการที่ยอมรับใน `pickDeviceFields()` (`models/devices.js`)
-3. ตัวเลือกใน `frontend/src/app/monitor/devices/CheckMethodFields.tsx`
+1. เขียนฟังก์ชันตรวจใน `backend/services/checks.js` คืน `{ alive, latency }` แล้วเพิ่มใน `CHECK_METHODS`, `runCheck`, `checkMethodLabel`
+2. รายการที่ยอมรับใน `pickDeviceFields()` (`db/devices.js`)
+3. ตัวเลือกใน `frontend/src/components/devices/CheckMethodFields.js`
 
 ### เพิ่มหน้าใหม่ในเมนูซ้าย
-1. สร้างไฟล์ใน `frontend/src/app/monitor/pages/`
-2. เพิ่มชื่อหน้าใน `PageKind` + ปุ่มใน `layout/Rail.tsx`
-3. เพิ่มเงื่อนไขแสดงหน้าใน `MonitorApp.tsx` (ค้นคำว่า `page === 'logs'`)
+1. สร้างไฟล์ใน `frontend/src/components/pages/`
+2. เพิ่มปุ่มใน `layout/Rail.js`
+3. เพิ่มเงื่อนไขแสดงหน้าใน `MonitorApp.js` (ค้นคำว่า `page === 'logs'`)
 
 ## ทดสอบก่อนส่งงาน
 
-ยังไม่มี automated test — ก่อน push อย่างน้อยให้:
-
 ```
-cd frontend && npx tsc --noEmit -p .     # ต้องไม่มี error
-cd backend  && npm run dev               # เปิดได้ ไม่มี error ใน console
+cd frontend && set CI=true && npm run build     # warning = error ต้องผ่าน
+cd frontend && set CI=true && npm test          # test ของ components/table/dataTable
+cd backend  && npm run dev                      # เปิดได้ ไม่มี error ใน console
 ```
 
-แล้วลองใช้ฟีเจอร์ที่แก้ในหน้าเว็บจริง ทั้งตอนยังไม่ login และ login เป็น Editor / Admin
-ทดสอบด้วยข้อมูลตัวอย่าง: รัน backend แบบไม่มี `.env` แล้ว `npm run seed` (ข้อมูลอยู่ใน `data/store.json` ลบทิ้งได้)
+แล้วลองใช้ฟีเจอร์ที่แก้ในหน้าเว็บจริง ทั้งตอนยังไม่ login และ login เป็น COMMON / USER / ADMIN
+ทดสอบด้วยข้อมูลแยก: `STORE_FILE=<ไฟล์ชั่วคราว>` + `npm run user:add` (ปิด backend ก่อน) แล้วค่อยเปิด backend · อย่าเขียนทับ `backend/data/store.json` ที่อยู่ใน git

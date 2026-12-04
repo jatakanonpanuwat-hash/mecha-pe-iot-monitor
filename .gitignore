@@ -1,8 +1,10 @@
 # Dependencies
 node_modules/
 
-# Environment
+# Environment (frontend/.env.development + .env.example ขึ้น git ได้ — ไม่มีความลับ)
 .env
+backend/.env
+frontend/.env
 .env.local
 .env.*.local
 
@@ -11,6 +13,7 @@ dist/
 build/
 dist-download/
 backend/build/
+frontend/build/
 
 # Uploads
 backend/uploads/*
@@ -32,3 +35,6 @@ npm-debug.log*
 
 # File store (in-memory mode)
 backend/data/
+
+# โน้ตส่วนตัว
+กลับมาทำต่อ

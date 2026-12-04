@@ -1,0 +1,11 @@
+/* frontend/src/styles/tokens.css — ตัวแปรธีม (ย้ายจาก styles/theme.css ของ Tailwind @theme เดิม)
+ * สีของแอปส่วนใหญ่เขียนตรง ๆ อยู่ใน monitor.css (ธีม "White Blue Minimal") — ที่นี่มีแค่ฟอนต์ + ตัวแปรที่ป้าย dev-credit ใช้ */
+:root {
+  --font-sans: 'Noto Sans Thai', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --line: #e2e8f0;
+  --muted: #64748b;
+  --accent: #2563eb;
+  --card: #ffffff;
+  --line-soft: #f1f5f9;
+}

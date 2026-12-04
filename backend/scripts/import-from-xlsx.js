@@ -1,4 +1,4 @@
-// นำเข้ากล้องจากไฟล์ Excel (export จาก Google Sheet CCTV เดิม) ผ่าน API — ใช้ได้ทั้งโหมด in-memory และ MariaDB
+// backend/scripts/import-from-xlsx.js — นำเข้ากล้องจากไฟล์ Excel (export จาก Google Sheet CCTV เดิม) ผ่าน API — ใช้ได้ทั้งโหมด in-memory และ MariaDB
 // (backend ต้องรันอยู่ — สคริปต์นี้เรียก API ไม่ได้เขียนข้อมูลเอง)
 //
 //   npm run import:xlsx -- --file "C:\...\CCTV-MECHA-PART.xlsx" --dry-run
@@ -10,11 +10,13 @@
 // - แท็บ `Maps` → แผนผังทีละแผ่นตาม map_id เดิม (ไม่ลบแผนผังอื่นที่มีอยู่)
 //     รูปมาจาก --map-image MAP_ID=path (ใส่ซ้ำได้หลายแผ่น) ถ้าไม่ระบุจะลองโหลดรูปจาก Google Drive (ไฟล์ต้องแชร์แบบลิงก์)
 // - ไม่นำเข้า Logs / settings / inventory
-// - ตัวอ่านไฟล์ .xlsx อยู่ที่ src/lib/xlsx.js (ใช้ร่วมกับปุ่มนำเข้าในหน้าเว็บ)
+// - ตัวอ่านไฟล์ .xlsx อยู่ที่ utils/xlsx.js (ใช้ร่วมกับปุ่มนำเข้าในหน้าเว็บ)
+'use strict';
+
 
 require('dotenv').config();
 const fs = require('fs');
-const { DEFAULT_XLSX, readSheet, loadMapImage, toDevice, str } = require('../src/lib/xlsx');
+const { DEFAULT_XLSX, readSheet, loadMapImage, toDevice, str } = require('../utils/xlsx');
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
@@ -22,8 +24,11 @@ const opt = (name, def) => {
   return i !== -1 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : def;
 };
 const optAll = (name) => args.flatMap((a, i) => (a === `--${name}` && args[i + 1] ? [args[i + 1]] : []));
-const BASE = `${opt('url', `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '')}/api`;
-const SECRET = opt('secret', process.env.ADMIN_SECRET || 'admin');
+// ⚠️ APP_BASE ต้องตรงกับ backend/config/env.js — API อยู่ที่ http://host:port/MECHA-PE-IOT-MONITOR/api
+const APP_BASE = (process.env.APP_BASE || '/MECHA-PE-IOT-MONITOR').replace(/\/+$/, '');
+const BASE = `${opt('url', `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '')}${APP_BASE}/api`;
+// ต้องตรงกับ ADMIN_SECRET ที่ backend ใช้ (header x-admin-secret = สิทธิ์ ADMIN) — backend ไม่ได้ตั้ง = สคริปต์ใช้ไม่ได้
+const SECRET = opt('secret', process.env.ADMIN_SECRET || '');
 // ไฟล์ในโปรเจกต์ (เปิดเห็นใน VS Code) — ใช้เมื่อไม่ระบุ --file, เปลี่ยนได้ด้วย XLSX_FILE ใน .env
 const FILE = opt('file', DEFAULT_XLSX);
 const DRY_RUN = args.includes('--dry-run');

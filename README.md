@@ -1,74 +1,126 @@
-# Monitoring Device
+# MECHA PE IoT Monitor (Monitoring Device)
 
-โครงสร้างโปรเจกต์อ้างอิงจาก F5-I-DOJO: แยก `frontend` (React + Vite + Tailwind) กับ `backend` (Node/Express + MariaDB) และมี `gas/Code.gs` สำหรับเชื่อมต่อ Google Apps Script แยกส่วนกัน
+ระบบบันทึกอุปกรณ์ IT / เครือข่าย (CCTV, Switch, AP, Server, ...) แสดงเป็นหมุดบนแผนผัง และตรวจสถานะอัตโนมัติ (ping / TCP / SNMP)
+โครงตามมาตรฐาน Korn Web Stack: `backend` (Node/Express CommonJS + MariaDB ผ่าน mysql2 หรือโหมดไฟล์) กับ `frontend` (React CRA) — Apache เสิร์ฟหน้าเว็บ + reverse proxy API
 
 ## โครงสร้าง
 
 ```
-monitoring-device/
-├── backend/                 Node.js + Express API
-│   ├── index.js             จุดเริ่ม → src/server.js
-│   ├── src/
-│   │   ├── server.js, app.js, config.js, auth.js
-│   │   ├── db/              MariaDB / โหมดไฟล์ / สร้างตาราง
-│   │   ├── models/          อ่าน-เขียนข้อมูล (อุปกรณ์, แผนผัง, log, ค่าตั้ง, ...)
-│   │   ├── services/        ตรวจอุปกรณ์อัตโนมัติ, Telegram, ซิงก์ Excel, สถานะเครือข่าย
-│   │   ├── routes/          HTTP API แยกตามกลุ่ม
-│   │   └── lib/             อ่าน .xlsx, รับไฟล์อัปโหลด
-│   ├── scripts/             seed / import (npm run ...)
+MECHA_PE_IOT_MONITOR/
+├── backend/                 Node.js + Express API (port 5000)
+│   ├── index.js             bootstrap: middleware → mount routes → notFoundApi → errorHandler → listen
+│   ├── config/env.js        ค่าตั้งจาก .env ทั้งหมด (ที่เดียวที่อ่าน process.env)
+│   ├── middleware/          errorHandler (AppError, wrap), auth (สิทธิ์), rateLimit
+│   ├── routes/              HTTP API แยกตามกลุ่ม (mount ที่ /MECHA-PE-IOT-MONITOR/api/<กลุ่ม>)
+│   ├── services/            ตรวจอุปกรณ์, monitor, Telegram, ซิงก์ Excel, login (JWT/bcrypt), สถานะเครือข่าย
+│   ├── db/                  MariaDB pool / โหมดไฟล์ / schema + อ่าน-เขียนข้อมูลแต่ละชนิด (ทั้ง 2 โหมด)
+│   ├── utils/               อ่าน-เขียน .xlsx, รับไฟล์อัปโหลด
+│   ├── scripts/             seed / import / user (npm run ...)
 │   └── .env.example         ค่าตั้งทั้งหมดพร้อมคำอธิบาย
-├── frontend/                React + Vite + TypeScript + Tailwind
-│   └── src/app/
-│       ├── monitor/         MonitorApp + layout/ map/ devices/ pages/ settings/ shared/
-│       ├── types/monitor.ts type ของข้อมูลจาก API
-│       └── utils/monitorClient.ts  ฟังก์ชันเรียก API
+├── frontend/                React (CRA) — homepage /MECHA-PE-IOT-MONITOR
+│   └── src/
+│       ├── index.js, App.js       จุดเริ่ม (หน้าเดียว: MonitorApp)
+│       ├── components/            MonitorApp + layout/ map/ devices/ pages/ settings/ shared/ table/ ui/
+│       ├── utils/api.js           ฟังก์ชันเรียก API ทั้งหมด
+│       ├── utils/auth.js          session ของการ login
+│       └── styles/monitor.css     สไตล์ทั้งแอป
 ├── docs/ARCHITECTURE.md     อธิบายโครงสร้างโค้ด + วิธีเพิ่มฟีเจอร์ (อ่านก่อนแก้โค้ด)
 └── gas/Code.gs              Google Apps Script template (log ลง Sheet)
 ```
 
 **คนในทีมที่จะแก้โค้ด เริ่มอ่านที่ [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**
 
-Base path ของเว็บคือ `/monitoring-device/` (ดู `frontend/vite.config.ts` และ `routes.tsx` ถ้าจะเปลี่ยนต้องเปลี่ยนทั้ง 2 ที่ + backend fallback)
+URL ของเว็บ: **`http://<server>/MECHA-PE-IOT-MONITOR/`** — base path นี้ต้องตรงกัน 4 ที่ (มีคอมเมนต์ ⚠️ ทุกที่):
+`backend/config/env.js` (`APP_BASE`) · `frontend/src/utils/config.js` · `homepage` ใน `frontend/package.json` · config Apache
 
-## เริ่มใช้งาน
+## เริ่มใช้งาน (เครื่อง dev)
 
-### Backend
 ```
 cd backend
-copy .env.example .env   # ตั้งค่า DB ของตัวเอง
 npm install
-npm run dev              # http://localhost:5000
-```
+npm run dev              # http://localhost:5000/MECHA-PE-IOT-MONITOR/api/health
 
-### Frontend
-```
 cd frontend
 npm install
-npm run dev              # http://localhost:5173/monitoring-device/
+npm start                # http://localhost:3000/MECHA-PE-IOT-MONITOR/
 ```
 
-หรือดับเบิลคลิก `run-dev.bat` ที่ root เพื่อรัน frontend อย่างเดียว
+หรือดับเบิลคลิก `run-dev.bat` ที่ root (เปิด backend + frontend คนละหน้าต่าง)
 
-### รันแบบไม่ใช้ .env
+- frontend ตอน dev ยิง API ข้ามพอร์ตไป `http://localhost:5000` ตามค่า `REACT_APP_API_ORIGIN` ใน `frontend/.env.development` (ไม่ใช้ CRA proxy)
+- ตรวจ build: `cd frontend && set CI=true && npm run build` (warning = error) · test: `npm test`
 
-backend รันได้เลยโดยไม่ต้องสร้าง `.env` — ถ้าไม่มีค่า `DB_USER`/`DB_NAME` จะเก็บข้อมูลในไฟล์ **`backend/data/store.json`** (บันทึกอัตโนมัติทุก 3 วินาทีเมื่อมีการเปลี่ยน, restart แล้วข้อมูลยังอยู่) และไม่ต้องใส่รหัสผู้ดูแล (ไม่ได้ตั้ง `ADMIN_SECRET` = ปิดรหัส):
+### รันแบบไม่ใช้ .env (โหมดไฟล์)
 
-```
-cd backend
-npm install
-npm run dev              # http://localhost:5000 (mode: memory + file)
-```
+backend รันได้เลยโดยไม่ต้องสร้าง `.env` — ถ้าไม่มีค่า `DB_USER`/`DB_NAME` จะเก็บข้อมูลในไฟล์ **`backend/data/store.json`** (บันทึกอัตโนมัติทุก 3 วินาทีเมื่อมีการเปลี่ยน, restart แล้วข้อมูลยังอยู่)
 
-- เปลี่ยนที่เก็บไฟล์ได้ด้วย env `STORE_FILE=path` หรือปิดด้วย `STORE_FILE=off` (กลับเป็นข้อมูลหายเมื่อ restart)
+- เปลี่ยนที่เก็บไฟล์ได้ด้วย env `STORE_FILE=path` หรือปิดด้วย `STORE_FILE=off` (ข้อมูลหายเมื่อ restart)
+- ไม่ตั้ง `JWT_SECRET` ได้ในโหมดนี้ — ระบบสุ่ม key แล้วเก็บไว้ในค่าตั้ง `JWT_SIGN_KEY` ของ store เอง
 - ล้างข้อมูลทั้งหมด: ปิด backend แล้วลบ `backend/data/store.json`
-- nodemon ตั้งให้ข้าม `data/` `uploads/` `build/` แล้ว (ใน `package.json`) ไม่งั้นจะ restart วนทุกครั้งที่บันทึก
+- nodemon ตั้งให้ข้าม `data/` `uploads/` แล้ว (ใน `package.json`) ไม่งั้นจะ restart วนทุกครั้งที่บันทึก
 - ไฟล์อ่านไม่ได้ (เสีย) ระบบจะสำรองเป็น `store.json.broken-<เวลา>` แล้วเริ่มจากว่าง
 
-ถ้าต้องการใช้ฐานข้อมูล ให้สร้าง `.env` จาก `.env.example` แล้ว restart backend จะสลับไปใช้ MariaDB เอง (ไฟล์ store.json จะไม่ถูกใช้)
+## ติดตั้งบนเครื่อง server (MariaDB + Apache)
 
-### ข้อมูลตัวอย่าง (mock)
+ลำดับ setup:
 
-รัน backend ไว้ก่อน แล้วเปิดอีกหน้าต่าง:
+1. **สร้าง DB** (ว่าง ๆ) เช่น `CREATE DATABASE mecha_pe_iot CHARACTER SET utf8mb4;`
+2. **`backend/.env`** ก๊อปจาก `.env.example` แล้วใส่ `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME` + **`JWT_SECRET`** (บังคับในโหมด DB — สุ่มยาว ๆ) + `ADMIN_SECRET` (ให้สคริปต์ seed/import ใช้)
+3. **`npm run db:apply`** สร้างตาราง (รันซ้ำได้ — backend ก็รันให้ทุกครั้งที่เริ่มอยู่แล้ว)
+4. **`npm run user:add -- <รหัสพนักงาน> <username> "<ชื่อ>" ADMIN`** สร้าง ADMIN คนแรก (ถามรหัสผ่านแบบซ่อน)
+5. **`npm run user:card -- <username> <รหัสบัตร>`** ผูกบัตรให้ (ไม่บังคับ)
+6. `cd frontend && npm install && npm run build` → ได้ `frontend/build/`
+7. รัน backend (`npm start` หรือ service/pm2) แล้วตั้ง Apache ตามตัวอย่างข้างล่าง
+
+> ⚠️ backend ต้องรันบนเครื่องที่อยู่วง LAN เดียวกับอุปกรณ์ (มัน ping เอง)
+
+สคริปต์จัดการผู้ใช้อื่น ๆ: `npm run user:passwd -- <username>` · `user:disable -- <username>` · `user:card -- <username>` (ไม่ใส่รหัส = ถอดบัตร) · `user:list`
+ในโหมดไฟล์ให้ **ปิด backend ก่อน** รันสคริปต์ user (ไม่งั้น backend บันทึกทับทุก 3 วิ — สคริปต์เช็คแล้วไม่ยอมรันถ้า backend ยังตอบอยู่)
+
+### ตัวอย่าง config Apache
+
+Apache เสิร์ฟ `frontend/build` เอง และส่งต่อเฉพาะ `/MECHA-PE-IOT-MONITOR/api` ไป Express (Express ไม่เสิร์ฟหน้าเว็บ) ต้องเปิด `mod_proxy`, `mod_proxy_http`, `mod_rewrite`:
+
+```apache
+# ⚠️ path ต้องตรงกับ APP_BASE ของ backend/frontend
+ProxyPass        /MECHA-PE-IOT-MONITOR/api/ http://127.0.0.1:5000/MECHA-PE-IOT-MONITOR/api/
+ProxyPassReverse /MECHA-PE-IOT-MONITOR/api/ http://127.0.0.1:5000/MECHA-PE-IOT-MONITOR/api/
+
+Alias /MECHA-PE-IOT-MONITOR "D:/SCRIPT/WEB/MECHA_PE_IOT_MONITOR/frontend/build"
+<Directory "D:/SCRIPT/WEB/MECHA_PE_IOT_MONITOR/frontend/build">
+    Require all granted
+    RewriteEngine On
+    # ไฟล์ที่มีจริง (js/css/รูป) ส่งตรง ๆ — นอกนั้นส่ง index.html ให้ React Router
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ /MECHA-PE-IOT-MONITOR/index.html [L]
+</Directory>
+```
+
+- อัปโหลดคู่มือได้ถึง 300MB — ถ้า Apache ตั้ง `LimitRequestBody` ไว้ต้องเผื่อด้วย
+- Express ตั้ง `trust proxy = loopback` — ให้ Apache อยู่เครื่องเดียวกับ backend (IP ผู้ใช้ในแถบล่าง / rate limit จะได้ถูก)
+- หน้าเว็บขึ้น "API ตอบกลับไม่ใช่ JSON" = Apache ไม่ได้ proxy `/api` แล้ว RewriteRule ส่ง index.html มาแทน
+
+## Login และสิทธิ์
+
+ดูข้อมูลทั้งหมดได้โดยไม่ต้อง login — login เมื่อจะแก้ไข
+
+| role | ทำอะไรได้ |
+| ---- | -------- |
+| (ไม่ login) | ดูแผนผัง / Dashboard / รายการ / Log / คู่มือ |
+| **COMMON** | login ได้ แต่ดูอย่างเดียวเหมือนไม่ login |
+| **USER** | เพิ่ม / ย้าย / หมุน / แก้ / ลบอุปกรณ์, สั่ง ping ทั้งหมด |
+| **ADMIN** | ทุกอย่างของ USER + ตั้งค่า, แผนผัง, ประเภท/สถานะ/โซน, นำเข้า Excel, คู่มือ, สแนปช็อต, จัดการผู้ใช้ |
+
+- เข้าระบบได้ 3 แบบ: ชื่อผู้ใช้ + รหัสผ่าน · **แตะบัตร** (ค้นจากรหัสบัตรที่ผูกไว้เท่านั้น ไม่ใช้รหัสพนักงาน) · **สมัครเอง** (เลือกได้แค่ USER / COMMON — ADMIN ปรับสิทธิ์ให้ทีหลังในหน้า Settings → ผู้ใช้งาน)
+- ADMIN คนแรกสร้างด้วย `npm run user:add` เท่านั้น
+- token เป็น JWT อายุ `JWT_HOURS` ชม. (ค่าเริ่มต้น 12) — backend ค้นผู้ใช้ทุก request ปิดบัญชี/ลดสิทธิ์จึงมีผลทันที แต่ **เปลี่ยนรหัสผ่านแล้วเครื่องอื่นที่ login ไว้ยังใช้ได้จน token หมดอายุ** (ต้องการเตะออกทันที: ปิดบัญชีแล้วเปิดใหม่)
+- ⚠️ บัตรหาย / ถูกยืม = คนถือบัตรเข้าระบบได้ทันทีจนกว่าจะถอดบัตร (Settings → ผู้ใช้งาน หรือ `npm run user:card -- <username>`)
+- header `x-admin-secret` ที่ตรงกับ `ADMIN_SECRET` ได้สิทธิ์ ADMIN เสมอ (ใช้กับสคริปต์ seed/import) — ไม่ตั้ง `ADMIN_SECRET` = สคริปต์พวกนั้นใช้ไม่ได้
+
+## ข้อมูลตัวอย่าง (mock)
+
+ตั้ง `ADMIN_SECRET` ใน `backend/.env`, รัน backend ไว้ก่อน แล้วเปิดอีกหน้าต่าง:
 
 ```
 cd backend
@@ -76,89 +128,91 @@ npm run seed             # แผนผัง 2 ชั้น + อุปกร�
 npm run seed -- --clear  # ลบเฉพาะข้อมูล mock
 ```
 
-ถ้าตั้ง `ADMIN_SECRET` ใน `.env` สคริปต์จะอ่านค่าเอง ถ้า backend ไม่ได้รันที่ port 5000 ให้ส่ง `--url http://host:port` ไปด้วย
+สคริปต์อ่าน `ADMIN_SECRET` จาก `.env` เอง ถ้า backend ไม่ได้รันที่ port 5000 ให้ส่ง `--url http://host:port` ไปด้วย
 IP ของ mock ตั้งใจให้ได้สถานะต่างกันจริง: `127.0.0.x` = online, `192.0.2.x` = offline, ไม่มี IP = unknown และมีบางเครื่องที่ตั้งเป็น maintenance
 
 ## API (backend)
 
-สิทธิ์: ว่าง = ทุกคน, **editor** = login แล้ว (Editor หรือ Admin), **admin** = Admin เท่านั้น — คอลัมน์ "ไฟล์" คือไฟล์ใน `backend/src/routes/`
+ทุก path ขึ้นต้นด้วย **`/MECHA-PE-IOT-MONITOR/api`** (ในตารางเขียนแค่ส่วนหลัง) · error ตอบเป็น `{ error: "ข้อความไทย" }` เสมอ · path ที่ไม่มีตอบ 404 JSON
+สิทธิ์: ว่าง = ทุกคน, **login** = login แล้ว (role ไหนก็ได้), **editor** = USER หรือ ADMIN, **admin** = ADMIN (หรือ header `x-admin-secret`) — คอลัมน์ "ไฟล์" คือไฟล์ใน `backend/routes/`
 
 | Method | Path | สิทธิ์ | หมายเหตุ | ไฟล์ |
 | ------ | ---- | ---- | -------- | ---- |
-| GET | `/api/health` | | ตรวจสถานะ + เชื่อม DB | system |
-| GET | `/api/network` | | อินเทอร์เน็ต / WiFi / IP ของเครื่อง server + IP ผู้เปิดเว็บ (แถบล่าง) | system |
-| GET | `/api/admin/check` | admin | ตรวจรหัสผู้ดูแล (`x-admin-secret`) | system |
-| GET | `/api/admin/mode` | | หน้าเว็บต้องแสดงช่องรหัส/login ไหม | system |
-| GET | `/api/auth/me` | | ผู้ใช้ปัจจุบัน + ต้องสร้าง Admin คนแรกไหม | auth.js |
-| POST | `/api/auth/setup` | | สร้าง Admin คนแรก (ใช้ได้เฉพาะตอนยังไม่มีผู้ใช้) | auth.js |
-| POST | `/api/auth/login` | | เข้าสู่ระบบ → token (ผิด 5 ครั้ง = รอ 5 นาที) | auth.js |
-| POST | `/api/auth/password` | login | เปลี่ยนรหัสผ่านตัวเอง | auth.js |
-| GET/POST | `/api/users` | admin | รายชื่อ / เพิ่มผู้ใช้ | auth.js |
-| PUT/DELETE | `/api/users/:id` | admin | แก้ / ลบผู้ใช้ | auth.js |
-| GET | `/api/devices` | | รายการอุปกรณ์ (`?map_id=` กรองตามแผนผัง) | devices |
-| GET | `/api/devices/:id` | | อุปกรณ์ตัวเดียว | devices |
-| POST | `/api/devices` | editor | เพิ่มอุปกรณ์ + log + ping ทันที | devices |
-| PUT | `/api/devices/:id` | editor | แก้ไข/ย้ายอุปกรณ์ + log | devices |
-| DELETE | `/api/devices/:id` | editor | ลบอุปกรณ์ + log | devices |
-| POST | `/api/devices/:id/restore` | editor | กู้คืนอุปกรณ์ที่เพิ่งลบด้วย id เดิม (ปุ่ม "เลิกทำ") | devices |
-| POST | `/api/devices/:id/ping` | | ตรวจตัวเดียวทันทีด้วยวิธีของเครื่องนั้น | devices |
-| GET | `/api/devices/:id/history?range=24h\|7d\|30d` | | ประวัติผลตรวจรายชั่วโมง (30d ยุบเป็นรายวัน) — กราฟ uptime | devices |
-| GET | `/api/devices/snapshots/years` | | ปีที่มีสแนปช็อตรายการอุปกรณ์ + ปีปัจจุบัน | devices |
-| GET | `/api/devices/snapshots?year=` | | สแนปช็อตรายการอุปกรณ์ของปีนั้น (อ่านอย่างเดียว) | devices |
-| POST | `/api/devices/snapshots` | admin | บันทึกสแนปช็อตจากรายการปัจจุบัน (`{ year }`, มีแล้ว = เขียนทับ) + log | devices |
-| POST | `/api/devices/import` | admin | นำเข้าอุปกรณ์ทั้งชุด (`{ type, devices }`) แทนที่เฉพาะ type นั้น + log ครั้งเดียว | devices |
-| GET | `/api/monitor/status` | | ค่าตั้ง monitor + เวลารอบล่าสุด | monitor |
-| POST | `/api/monitor/run` | editor | สั่ง ping ทุกตัวตอนนี้ (ทำเบื้องหลัง) | monitor |
-| GET | `/api/monitor/progress?runId=&since=` | editor | ความคืบหน้า + ผลรายเครื่องของรอบล่าสุด | monitor |
-| GET | `/api/catalog` | | รายการประเภท / สถานะ / โซน | catalog |
-| PUT | `/api/catalog/:kind` | admin | บันทึกรายการ `types` / `statuses` / `zones` (`{ items }`) — ลบรายการที่มีอุปกรณ์ใช้อยู่ไม่ได้ (409) | catalog |
-| POST | `/api/catalog/icon` | admin | อัปโหลดไอคอน/โลโก้ (multipart `image`, ≤512KB, รองรับ .svg) | catalog |
-| POST | `/api/import/xlsx` | admin | อัปโหลดไฟล์ .xlsx (multipart `file`, `dry_run=1` = ดูสรุปก่อน, `source=project` = ใช้ไฟล์ในโปรเจกต์) | import |
-| GET | `/api/import/xlsx/template` | | ดาวน์โหลดเทมเพลต .xlsx กรอกข้อมูลกล้อง (`data=1` = ใส่กล้อง/แผนผังปัจจุบันไว้ด้วย) | import |
-| GET | `/api/import/xlsx/status` | | สถานะซิงก์ Excel อัตโนมัติ | import |
-| GET | `/api/maps` | | รายการแผนผัง | maps |
-| POST | `/api/maps` | admin | อัปโหลดรูปแผนผัง (multipart `image`) | maps |
-| POST | `/api/maps/:id/image` | admin | เปลี่ยนรูปแผนผังเดิม (multipart `image`, อุปกรณ์/ตำแหน่งคงเดิม) | maps |
-| PUT | `/api/maps/:id` | admin | แก้ไขแผนผัง ชื่อ / ชั้น | maps |
-| DELETE | `/api/maps/:id` | admin | ลบแผนผัง | maps |
-| POST | `/api/maps/import` | admin | นำเข้าแผนผังทั้งชุด (`{ maps }`) | maps |
-| GET | `/api/logs` | | ประวัติ (`?limit=`, `?device_id=`) | logs |
-| GET | `/api/stats/events?days=` | | สถิติ offline/online รายวัน (หน้า Dashboard) | logs |
-| POST | `/api/logs/import` | admin | นำเข้าประวัติทั้งชุด (`{ logs }`) | logs |
-| GET | `/api/settings` | | ค่า Monitor / ซิงก์ Excel | settings |
-| POST | `/api/settings` | admin | บันทึกการตั้งค่า | settings |
-| GET/PUT | `/api/telegram` | admin | ค่าตั้งแจ้งเตือน Telegram (token ไม่ถูกส่งกลับ) | settings |
-| POST | `/api/telegram/test` | admin | ส่งข้อความทดสอบ | settings |
-| GET | `/api/tutorials` | | รายการคู่มือ (เมนู Tutorial) | tutorials |
-| GET | `/api/tutorials/limits` | | ชนิดไฟล์ / ขนาดที่อัปโหลดได้ | tutorials |
-| POST | `/api/tutorials` | admin | อัปโหลดคู่มือ (multipart `file` + `title`, `description`) — PDF, รูป, .mp4/.webm, Office, .txt ไม่เกิน 300MB | tutorials |
-| PUT | `/api/tutorials/:id` | admin | แก้ชื่อ / คำอธิบาย | tutorials |
-| PUT | `/api/tutorials/order` | admin | เรียงลำดับ (`{ ids }`) | tutorials |
-| DELETE | `/api/tutorials/:id` | admin | ลบคู่มือ + ไฟล์ | tutorials |
-
-ยังไม่มีผู้ใช้และไม่ได้ตั้ง `ADMIN_SECRET` = โหมดเปิด (ทุกคนแก้ได้) — header `x-admin-secret` ที่ตรงกับ `ADMIN_SECRET` ได้สิทธิ์ admin เสมอ (สคริปต์ import ใช้วิธีนี้)
+| GET | `/health` | | ตรวจสถานะ + เชื่อม DB | system |
+| GET | `/network` | | อินเทอร์เน็ต / WiFi / IP ของเครื่อง server + IP ผู้เปิดเว็บ (แถบล่าง) | system |
+| GET | `/admin/check` | admin | ตรวจรหัสผู้ดูแล (`x-admin-secret`) | system |
+| POST | `/auth/login` | | `{ username, password }` → `{ token, user }` (ผิดเกิน 10 ครั้ง/15 นาที ต่อ IP+username = 429) | auth |
+| POST | `/auth/login-card` | | `{ rfid }` → `{ token, user }` (ค้นจากรหัสบัตรอย่างเดียว) | auth |
+| POST | `/auth/register` | | สมัครเอง `{ userid, username, password, name, role: USER\|COMMON, process?, rfid? }` | auth |
+| GET | `/auth/me` | login | ผู้ใช้ปัจจุบัน (role ล่าสุด — ไม่มีรหัสบัตร) | auth |
+| POST | `/auth/password` | login | เปลี่ยนรหัสผ่านตัวเอง `{ old_password, new_password }` → token ใหม่ | auth |
+| POST | `/auth/logout` | login | บันทึก log การออกจากระบบ (token ลบที่เครื่องผู้ใช้) | auth |
+| GET | `/users` | admin | รายชื่อผู้ใช้ (มีรหัสบัตร — เส้นเดียวที่ส่ง) | users |
+| PATCH | `/users/:userid` | admin | แก้ `{ name, role, process, isActive, rfid, password }` เฉพาะที่ส่ง — `rfid: ''` = ถอดบัตร · ลดสิทธิ์/ปิดบัญชีตัวเองไม่ได้ (409) | users |
+| GET | `/devices` | | รายการอุปกรณ์ (`?map_id=` กรองตามแผนผัง) | devices |
+| GET | `/devices/:id` | | อุปกรณ์ตัวเดียว | devices |
+| POST | `/devices` | editor | เพิ่มอุปกรณ์ + log + ping ทันที | devices |
+| PUT | `/devices/:id` | editor | แก้ไข/ย้ายอุปกรณ์ + log | devices |
+| DELETE | `/devices/:id` | editor | ลบอุปกรณ์ + log | devices |
+| POST | `/devices/:id/restore` | editor | กู้คืนอุปกรณ์ที่เพิ่งลบด้วย id เดิม (ปุ่ม "เลิกทำ") | devices |
+| POST | `/devices/:id/ping` | | ตรวจตัวเดียวทันทีด้วยวิธีของเครื่องนั้น | devices |
+| GET | `/devices/:id/history?range=24h\|7d\|30d` | | ประวัติผลตรวจรายชั่วโมง (30d ยุบเป็นรายวัน) — กราฟ uptime | devices |
+| GET | `/devices/snapshots/years` | | ปีที่มีสแนปช็อตรายการอุปกรณ์ + ปีปัจจุบัน | devices |
+| GET | `/devices/snapshots?year=` | | สแนปช็อตรายการอุปกรณ์ของปีนั้น (อ่านอย่างเดียว) | devices |
+| POST | `/devices/snapshots` | admin | บันทึกสแนปช็อตจากรายการปัจจุบัน (`{ year }`, มีแล้ว = เขียนทับ) + log | devices |
+| POST | `/devices/import` | admin | นำเข้าอุปกรณ์ทั้งชุด (`{ type, devices }`) แทนที่เฉพาะ type นั้น + log ครั้งเดียว | devices |
+| GET | `/monitor/status` | | ค่าตั้ง monitor + เวลารอบล่าสุด | monitor |
+| POST | `/monitor/run` | editor | สั่ง ping ทุกตัวตอนนี้ (ทำเบื้องหลัง) | monitor |
+| GET | `/monitor/progress?runId=&since=` | editor | ความคืบหน้า + ผลรายเครื่องของรอบล่าสุด | monitor |
+| GET | `/catalog` | | รายการประเภท / สถานะ / โซน | catalog |
+| PUT | `/catalog/:kind` | admin | บันทึกรายการ `types` / `statuses` / `zones` (`{ items }`) — ลบรายการที่มีอุปกรณ์ใช้อยู่ไม่ได้ (409) | catalog |
+| POST | `/catalog/icon` | admin | อัปโหลดไอคอน/โลโก้ (multipart `image`, ≤512KB, รองรับ .svg) | catalog |
+| POST | `/import/xlsx` | admin | อัปโหลดไฟล์ .xlsx (multipart `file`, `dry_run=1` = ดูสรุปก่อน, `source=project` = ใช้ไฟล์ในโปรเจกต์) | import |
+| GET | `/import/xlsx/template` | | ดาวน์โหลดเทมเพลต .xlsx กรอกข้อมูลกล้อง (`data=1` = ใส่กล้อง/แผนผังปัจจุบันไว้ด้วย) | import |
+| GET | `/import/xlsx/status` | | สถานะซิงก์ Excel อัตโนมัติ | import |
+| GET | `/maps` | | รายการแผนผัง | maps |
+| POST | `/maps` | admin | อัปโหลดรูปแผนผัง (multipart `image`) | maps |
+| POST | `/maps/:id/image` | admin | เปลี่ยนรูปแผนผังเดิม (multipart `image`, อุปกรณ์/ตำแหน่งคงเดิม) | maps |
+| PUT | `/maps/:id` | admin | แก้ไขแผนผัง ชื่อ / ชั้น | maps |
+| DELETE | `/maps/:id` | admin | ลบแผนผัง | maps |
+| POST | `/maps/import` | admin | นำเข้าแผนผังทั้งชุด (`{ maps }`) | maps |
+| GET | `/logs` | | ประวัติ (`?limit=`, `?device_id=`) | logs |
+| GET | `/stats/events?days=` | | สถิติ offline/online รายวัน (หน้า Dashboard) | logs |
+| POST | `/logs/import` | admin | นำเข้าประวัติทั้งชุด (`{ logs }`) | logs |
+| GET | `/settings` | | ค่า Monitor / ซิงก์ Excel | settings |
+| POST | `/settings` | admin | บันทึกการตั้งค่า | settings |
+| GET/PUT | `/telegram` | admin | ค่าตั้งแจ้งเตือน Telegram (token ไม่ถูกส่งกลับ) | settings |
+| POST | `/telegram/test` | admin | ส่งข้อความทดสอบ | settings |
+| GET | `/tutorials` | | รายการคู่มือ (เมนู Tutorial) | tutorials |
+| GET | `/tutorials/limits` | | ชนิดไฟล์ / ขนาดที่อัปโหลดได้ | tutorials |
+| POST | `/tutorials` | admin | อัปโหลดคู่มือ (multipart `file` + `title`, `description`) — PDF, รูป, .mp4/.webm, Office, .txt ไม่เกิน 300MB | tutorials |
+| PUT | `/tutorials/:id` | admin | แก้ชื่อ / คำอธิบาย | tutorials |
+| PUT | `/tutorials/order` | admin | เรียงลำดับ (`{ ids }`) | tutorials |
+| DELETE | `/tutorials/:id` | admin | ลบคู่มือ + ไฟล์ | tutorials |
+| GET | `/uploads/<ไฟล์>` | | ไฟล์ที่อัปโหลด (รูปแผนผัง / ไอคอน / คู่มือ) — Express เสิร์ฟ static พร้อม `nosniff` + CSP sandbox | index.js |
 
 ## ระบบบันทึกและ Monitor อุปกรณ์ IT / เครือข่าย
 
-หน้า `/` เป็นแอปเต็มจอ (ธีมขาว-เขียว ต่อยอดจาก UI CCTV เดิม):
+หน้าเว็บเป็นแอปเต็มจอ (ธีมขาว-น้ำเงิน ต่อยอดจาก UI CCTV เดิม):
 
-- **ประเภท / สถานะ / โซน กำหนดเองได้** (Settings → จัดการรายการ) — เพิ่ม/ลบ/เปลี่ยนชื่อ/เรียงลำดับ, เลือกสี, เลือกไอคอนจากชุดไอคอน หรืออัปโหลดโลโก้เอง
+- **ประเภท / สถานะ / โซน กำหนดเองได้** (Settings → ประเภท / สถานะ / โซน) — เพิ่ม/ลบ/เปลี่ยนชื่อ/เรียงลำดับ, เลือกสี, เลือกไอคอนจากชุดไอคอน หรืออัปโหลดโลโก้เอง
   - ค่าเริ่มต้นของประเภท: กล้อง CCTV, NVR/DVR, Switch, Router/Firewall, Access Point, Server, PC/Notebook, Printer, UPS, อื่น ๆ
   - สถานะหลัก `online` `offline` `warning` `maintenance` `unknown` ระบบ ping ใช้ ลบไม่ได้ (แก้ชื่อ/สี/ไอคอนได้) — สถานะที่เพิ่มเองเลือกได้ว่าจะ "หยุด ping" หรือไม่
   - โซนเดิมที่พิมพ์ไว้ในอุปกรณ์ถูกดึงเข้ารายการอัตโนมัติ, ลบรายการที่ยังมีอุปกรณ์ใช้อยู่ไม่ได้
   - เก็บเป็น JSON ในตาราง `settings` (`CATALOG_TYPES`, `CATALOG_STATUSES`, `CATALOG_ZONES`) ไอคอนที่อัปโหลดอยู่ใน `backend/uploads/icon-*`
 - **ข้อมูลที่บันทึก** — ชื่อ, IP/hostname, MAC, ยี่ห้อ, รุ่น, Serial, โซน, ชั้น, LAN/Port, ตู้/Rack, แผนผัง + ตำแหน่ง, วิธีตรวจ (ping / TCP port / SNMP + community), หมายเหตุ (กล้องมีทิศและ FOV เพิ่ม)
-- **ตรวจอัตโนมัติ** — backend ตรวจทุกอุปกรณ์ที่มี IP และเปิด monitor ตามรอบที่ตั้ง (ค่าเริ่มต้น 60 วินาที ครั้งละ 20 เครื่องพร้อมกัน) เลือกวิธีได้รายเครื่อง: `ping` (คำสั่ง ping ของระบบ), `tcp` (ต่อพอร์ตที่ระบุ — สำหรับเครื่องที่ปิด ICMP), `snmp` (ถาม sysUpTime ผ่าน SNMP v2c + community — ต้องลง package `net-snmp` ด้วย `npm install`)
+- **ตรวจอัตโนมัติ** — backend ตรวจทุกอุปกรณ์ที่มี IP และเปิด monitor ตามรอบที่ตั้ง (ค่าเริ่มต้น 60 วินาที ครั้งละ 20 เครื่องพร้อมกัน) เลือกวิธีได้รายเครื่อง: `ping` (คำสั่ง ping ของระบบ), `tcp` (ต่อพอร์ตที่ระบุ — สำหรับเครื่องที่ปิด ICMP), `snmp` (ถาม sysUpTime ผ่าน SNMP v2c + community)
   - `online` = ตอบปกติ, `warning` = ตอบช้ากว่าเกณฑ์ หรือหลุดครั้งแรก, `offline` = หลุดติดกันครบเกณฑ์ (ค่าเริ่มต้น 2 ครั้ง)
   - `maintenance` = ตั้งเองเพื่อหยุดตรวจชั่วคราว, `unknown` = ยังไม่เคยตรวจ
   - เมื่อสถานะเปลี่ยนเป็น offline หรือกลับมา online ระบบจะเขียน log (`down` / `up`) พร้อมชื่อวิธีตรวจ
   - ผลตรวจทุกรอบถูกรวมเป็นรายชั่วโมง/อุปกรณ์ เก็บ 30 วัน (ลบของเก่าอัตโนมัติ) — ดูเป็นกราฟ Uptime % + Latency ในหน้าต่างอุปกรณ์ (24 ชม / 7 วัน / 30 วัน)
-- **หน้าจอ** — KPI (Total/Online/Off/Warn/Main คลิกเพื่อกรอง), กรองตามสถานะ/ประเภท/โซน, หมุดบนแผนผังแสดงสีตามสถานะ + ไอคอนประเภท, หน้าต่างอุปกรณ์แสดง latency / พบล่าสุด / ปุ่มตรวจตอนนี้ / กราฟ uptime ย้อนหลัง / ประวัติของเครื่องนั้น, ตารางรายการ + Export CSV, Log กรองเฉพาะสถานะหรือการแก้ไขได้
-- **ตั้งค่า** (แท็บ Settings) — เปิด/ปิด ping, รอบเวลา, timeout, จำนวนครั้งก่อนนับ offline, เกณฑ์ latency ที่ถือว่าช้า
+- **หน้าจอ** — KPI (คลิกเพื่อกรอง), กรองตามสถานะ/ประเภท/โซน, หมุดบนแผนผังแสดงสีตามสถานะ + ไอคอนประเภท, หน้าต่างอุปกรณ์แสดง latency / พบล่าสุด / ปุ่มตรวจตอนนี้ / กราฟ uptime / ประวัติของเครื่องนั้น
+- **ตารางรายการ** (รายการอุปกรณ์แบบ List, ประวัติ, ผู้ใช้งาน) — หัวตาราง + คอลัมน์แรกค้างตอนเลื่อน, เรียง/กรองแบบ Excel ที่หัวทุกคอลัมน์, ปุ่ม **Excel (N)** ดาวน์โหลดตามตัวกรองที่เห็นอยู่ (รายการอุปกรณ์มี Export CSV แบบเลือกประเภท/โซน/สถานะเหมือนเดิมด้วย)
+- **ตั้งค่า** (Settings) — เปิด/ปิด ping, รอบเวลา, timeout, จำนวนครั้งก่อนนับ offline, เกณฑ์ latency ที่ถือว่าช้า, Telegram, ผู้ใช้งาน
 
 ### ย้ายข้อมูลจาก Google Sheet (CCTV เดิม)
 
-รัน backend ไว้ก่อน แล้วเปิดอีกหน้าต่าง:
+ตั้ง `ADMIN_SECRET`, รัน backend ไว้ก่อน แล้วเปิดอีกหน้าต่าง:
 
 ```
 cd backend
@@ -169,15 +223,15 @@ npm run import:sheet -- --only devices,maps   # เลือกเฉพาะ�
 
 สคริปต์ดึงแท็บ `CCTV` (→ อุปกรณ์ประเภท camera), `maps` (รูปอ้างอิง Drive), `Logs` (ประวัติ) ผ่านลิงก์แชร์ (Sheet ต้องเปิด "ใครก็ตามที่มีลิงก์ดูได้") — อุปกรณ์ประเภทอื่นไม่โดนลบ, สถานะ `relocated` ถูกเพิ่มเข้ารายการสถานะให้อัตโนมัติ, แท็บ `inventory` / `TABLE_IP_*` ยังไม่นำเข้า (ยังไม่มีตารางรองรับ)
 
-ถ้าตั้ง `ADMIN_SECRET` ใน `.env` สคริปต์จะอ่านค่าเอง ถ้า backend ไม่ได้รันที่ port 5000 ให้ส่ง `--url http://host:port` และเปลี่ยน Sheet ได้ด้วย `--sheet <SPREADSHEET_ID`
+สคริปต์อ่าน `ADMIN_SECRET` จาก `.env` เอง ถ้า backend ไม่ได้รันที่ port 5000 ให้ส่ง `--url http://host:port` และเปลี่ยน Sheet ได้ด้วย `--sheet <SPREADSHEET_ID>`
 
 ### นำเข้าจากไฟล์ Excel (.xlsx ที่ export จาก Sheet CCTV เดิม)
 
-ง่ายสุดคือทำในหน้าเว็บ: **Settings → นำเข้าจาก Excel** → เลือกไฟล์ → ดูสรุป (จำนวนกล้อง / แผนผัง) → กด **นำเข้าข้อมูล** (ต้องกรอกรหัสผู้ดูแลก่อน) หรือใช้สคริปต์ด้านล่าง
+ง่ายสุดคือทำในหน้าเว็บ (login เป็น ADMIN): **Settings → นำเข้าจาก Excel** → เลือกไฟล์ → ดูสรุป (จำนวนกล้อง / แผนผัง) → กด **นำเข้าข้อมูล** หรือใช้สคริปต์ด้านล่าง
 
 ยังไม่มีไฟล์? ดาวน์โหลด **เทมเพลต** ในหน้าเดียวกัน — มีแท็บ cctv / Maps พร้อม dropdown โซน/แผนผัง/สถานะ, ตรวจค่าพิกัด (x/y = % ของรูปแผนผัง 0–100, ทิศ 0–360°) และแท็บ "วิธีใช้" อธิบายทุกคอลัมน์ แบบ "พร้อมข้อมูลปัจจุบัน" ใส่กล้องที่มีอยู่ไว้ให้แก้ต่อ (การนำเข้าแทนที่กล้องทั้งหมด)
 
-**ซิงก์อัตโนมัติ (เปิดเป็นค่าเริ่มต้น):** backend เฝ้าไฟล์ในโปรเจกต์ — แก้ใน Excel แล้วกด Save ภายในไม่กี่วินาทีจะนำเข้ากล้องใหม่เอง (เก็บสถานะ ping เดิมไว้) และตอนเริ่ม backend จะนำเข้าเฉพาะเมื่อไฟล์ต่างจากครั้งล่าสุด (เทียบ hash) — Excel จึงเป็นต้นฉบับ การแก้กล้องในเว็บจะถูกทับเมื่อไฟล์เปลี่ยน ปิดได้ที่ Settings → นำเข้าจาก Excel หรือ `XLSX_WATCH=off` ใน `.env` ดูสถานะที่ `GET /api/import/xlsx/status`
+**ซิงก์อัตโนมัติ (เปิดเป็นค่าเริ่มต้น):** backend เฝ้าไฟล์ในโปรเจกต์ — แก้ใน Excel แล้วกด Save ภายในไม่กี่วินาทีจะนำเข้ากล้องใหม่เอง (เก็บสถานะ ping เดิมไว้) และตอนเริ่ม backend จะนำเข้าเฉพาะเมื่อไฟล์ต่างจากครั้งล่าสุด (เทียบ hash) — Excel จึงเป็นต้นฉบับ การแก้กล้องในเว็บจะถูกทับเมื่อไฟล์เปลี่ยน ปิดได้ที่ Settings → นำเข้าจาก Excel หรือ `XLSX_WATCH=off` ใน `.env` ดูสถานะที่ `GET /MECHA-PE-IOT-MONITOR/api/import/xlsx/status`
 
 ไฟล์ประจำโปรเจกต์อยู่ที่ `backend/data/CCTV-MECHA-PART.xlsx` (เปลี่ยนได้ด้วย `XLSX_FILE` ใน `.env`) — ปุ่ม **ใช้ไฟล์ในโปรเจกต์** ในหน้าเว็บ และ `npm run import:xlsx` ที่ไม่ใส่ `--file` จะอ่านไฟล์นี้:
 
@@ -201,5 +255,7 @@ npm run import:xlsx -- --file "C:\path\CCTV-MECHA-PART.xlsx" --clear   # ลบ�
 3. คัดลอก `logs.camera_id/camera_name` ไปที่ `device_id/device_name`
 
 ทำครั้งเดียว (ตั้ง flag `MIGRATED_CCTV` ในตาราง `settings`) และ **ไม่ลบ** ตาราง `cameras` เดิม เก็บไว้เป็นสำรอง
+
+ตาราง `users` ของระบบ login เดิม (มีคอลัมน์ `password_hash`) จะถูก **เปลี่ยนชื่อเป็น `users_legacy`** แล้วสร้างตาราง `users` แบบใหม่ — ไม่ลบอะไร แต่บัญชีเดิมใช้ไม่ได้ (รหัสผ่านเข้ารหัสคนละแบบ) ต้องสร้างใหม่ด้วย `npm run user:add` / ให้สมัครเอง (โหมดไฟล์ย้ายไปเก็บใต้ key `users_legacy` ใน store.json)
 
 > ⚠️ backend ต้องรันบนเครื่องที่เข้าถึงอุปกรณ์ได้ (อยู่ในวง LAN เดียวกัน หรือมี route ถึง) ถ้า firewall ของอุปกรณ์ปิด ICMP ให้เปลี่ยนวิธีตรวจของเครื่องนั้นเป็น TCP หรือ SNMP แทนการปิด monitor

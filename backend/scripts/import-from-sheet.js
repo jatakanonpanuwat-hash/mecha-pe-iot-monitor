@@ -1,4 +1,4 @@
-// ย้ายข้อมูลจาก Google Sheet (CCTV เดิม) เข้า database ผ่าน API — ใช้ได้ทั้งโหมด in-memory และ MariaDB
+// backend/scripts/import-from-sheet.js — ย้ายข้อมูลจาก Google Sheet (CCTV เดิม) เข้า database ผ่าน API — ใช้ได้ทั้งโหมด in-memory และ MariaDB
 //
 //   npm run import:sheet                        นำเข้ากล้อง + แผนผัง + ประวัติ
 //   npm run import:sheet -- --dry-run           ดูจำนวนที่จะนำเข้าโดยยังไม่เขียน
@@ -7,6 +7,8 @@
 //
 // ต้องรัน backend ไว้ก่อน (npm run dev) และ Sheet ต้องเปิดแชร์ "ใครก็ตามที่มีลิงก์ดูได้"
 // หมายเหตุ: แทนที่อุปกรณ์ประเภท camera / แผนผัง / ประวัติทั้งหมด — อุปกรณ์ประเภทอื่นไม่โดนลบ
+'use strict';
+
 
 require('dotenv').config();
 
@@ -15,8 +17,11 @@ const opt = (name, def) => {
   const i = args.indexOf(`--${name}`);
   return i !== -1 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : def;
 };
-const BASE = `${opt('url', `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '')}/api`;
-const SECRET = opt('secret', process.env.ADMIN_SECRET || 'admin');
+// ⚠️ APP_BASE ต้องตรงกับ backend/config/env.js — API อยู่ที่ http://host:port/MECHA-PE-IOT-MONITOR/api
+const APP_BASE = (process.env.APP_BASE || '/MECHA-PE-IOT-MONITOR').replace(/\/+$/, '');
+const BASE = `${opt('url', `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '')}${APP_BASE}/api`;
+// ต้องตรงกับ ADMIN_SECRET ที่ backend ใช้ (header x-admin-secret = สิทธิ์ ADMIN) — backend ไม่ได้ตั้ง = สคริปต์ใช้ไม่ได้
+const SECRET = opt('secret', process.env.ADMIN_SECRET || '');
 const SHEET_ID = opt('sheet', '1t39Imb5HlJm-QJwUxsk8bLM9sWUeUf8doDiLFYGfYoo');
 const ONLY = (opt('only', 'devices,maps,logs,settings') || '').split(',').map((s) => s.trim());
 const DRY_RUN = args.includes('--dry-run');

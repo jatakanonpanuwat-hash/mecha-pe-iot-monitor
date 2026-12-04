@@ -1,21 +1,30 @@
 {
-  "name": "monitoring-device-backend",
+  "name": "mecha-pe-iot-monitor-backend",
   "version": "1.0.0",
-  "description": "Backend API for Monitoring Device",
+  "private": true,
+  "description": "MECHA PE IoT Monitor (Monitoring Device) - Backend API",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
+    "db:apply": "node db/migrate.js",
+    "user:add": "node scripts/user.js add",
+    "user:passwd": "node scripts/user.js passwd",
+    "user:disable": "node scripts/user.js disable",
+    "user:list": "node scripts/user.js list",
+    "user:card": "node scripts/user.js card",
     "seed": "node scripts/seed-mock.js",
     "import:sheet": "node scripts/import-from-sheet.js",
     "import:xlsx": "node scripts/import-from-xlsx.js"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.0.3",
     "express": "^4.18.2",
-    "mariadb": "^3.4.5",
+    "jsonwebtoken": "^9.0.3",
     "multer": "^2.0.2",
+    "mysql2": "^3.24.5",
     "net-snmp": "^3.29.3"
   },
   "devDependencies": {
@@ -24,8 +33,9 @@
   "nodemonConfig": {
     "ignore": [
       "data/*",
-      "uploads/*",
-      "build/*"
+      "uploads/*"
     ]
-  }
+  },
+  "author": "Korn Tawonphon",
+  "license": "ISC"
 }
