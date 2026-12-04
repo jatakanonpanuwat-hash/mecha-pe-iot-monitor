@@ -10,7 +10,7 @@ export default function App() {
         <Route path="/" element={<MonitorApp />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <div className="dev-credit" aria-hidden="true">พัฒนาโดย <b>กรณ์</b></div>
+      <div className="dev-credit" aria-hidden="true">พัฒนาโดย <b>PANUWAT</b></div>
     </BrowserRouter>
   );
 }
