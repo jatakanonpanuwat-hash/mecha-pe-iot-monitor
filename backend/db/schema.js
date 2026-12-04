@@ -108,6 +108,61 @@ async function initSchema() {
   `);
   await migrateFromCctv();
   await initUsersTable();
+  await initBoardTables();
+}
+
+// เมนู Monitor (ห้อง / ตู้ / หมวดอื่น) — ดู db/monitorBoards.js และ services/boards.js
+// fields / states / data เก็บเป็น JSON ใน LONGTEXT (MariaDB รุ่นเก่าบน server อาจไม่มีชนิด JSON)
+async function initBoardTables() {
+  await query(`
+    CREATE TABLE IF NOT EXISTS monitor_categories (
+      id         VARCHAR(36)  NOT NULL PRIMARY KEY,
+      name       VARCHAR(100) NOT NULL,
+      icon       VARCHAR(40),
+      kind       VARCHAR(20)  NOT NULL DEFAULT 'custom',
+      source     VARCHAR(20)  NOT NULL DEFAULT 'manual',
+      sort       INT          NOT NULL DEFAULT 0,
+      is_active  TINYINT(1)   NOT NULL DEFAULT 1,
+      fields     LONGTEXT,
+      states     LONGTEXT,
+      created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  await query(`
+    CREATE TABLE IF NOT EXISTS monitor_spots (
+      id          VARCHAR(36)  NOT NULL PRIMARY KEY,
+      category_id VARCHAR(36)  NOT NULL,
+      name        VARCHAR(200) NOT NULL,
+      zone        VARCHAR(100),
+      map_id      VARCHAR(100),
+      x_percent   DECIMAL(6,3),
+      y_percent   DECIMAL(6,3),
+      state       VARCHAR(30),
+      current_job VARCHAR(200),
+      data        LONGTEXT,
+      source_ref  VARCHAR(100),
+      remark      TEXT,
+      created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      updated_by  VARCHAR(200),
+      INDEX idx_spot_category (category_id)
+    )
+  `);
+  await query(`
+    CREATE TABLE IF NOT EXISTS monitor_items (
+      id         VARCHAR(36)  NOT NULL PRIMARY KEY,
+      spot_id    VARCHAR(36)  NOT NULL,
+      code       VARCHAR(100),
+      name       VARCHAR(200) NOT NULL,
+      qty        DECIMAL(14,3),
+      unit       VARCHAR(30),
+      remark     TEXT,
+      created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      updated_by VARCHAR(200),
+      INDEX idx_item_spot (spot_id)
+    )
+  `);
 }
 
 // บัญชีผู้ใช้ (ระบบ login มาตรฐาน — JWT + bcryptjs + บัตร) ดู db/users.js

@@ -72,12 +72,12 @@ async function formatAlertLines(items, kind) {
 
 async function buildAlertMessage(down, up) {
   const parts = [];
-  if (down.length) parts.push(`🔴 <b>อุปกรณ์ Offline ${down.length} เครื่อง</b>`, ...(await formatAlertLines(down, 'down')));
+  if (down.length) parts.push(`<b>[OFFLINE] อุปกรณ์ Offline ${down.length} เครื่อง</b>`, ...(await formatAlertLines(down, 'down')));
   if (up.length) {
     if (parts.length) parts.push('');
-    parts.push(`🟢 <b>กลับมา Online ${up.length} เครื่อง</b>`, ...(await formatAlertLines(up, 'up')));
+    parts.push(`<b>[ONLINE] กลับมา Online ${up.length} เครื่อง</b>`, ...(await formatAlertLines(up, 'up')));
   }
-  parts.push('', `🕒 ${escHtml(thaiTime())}`);
+  parts.push('', `เวลา ${escHtml(thaiTime())}`); // ⚠️ ห้ามใช้ emoji ในข้อความ (Korn สั่ง) — Telegram ใช้ไอคอน lucide ไม่ได้ จึงใช้ป้ายข้อความ
   let text = parts.join('\n');
   // ตัดที่ขึ้นบรรทัดใหม่ (ไม่ตัดกลางแท็ก HTML)
   if (text.length > TELEGRAM_MAX_CHARS) text = `${text.slice(0, text.lastIndexOf('\n', TELEGRAM_MAX_CHARS))}\n…`;
@@ -105,7 +105,7 @@ async function flushAlerts() {
 
 // ปุ่ม "ส่งข้อความทดสอบ" ในหน้า Settings
 async function sendTestMessage(cfg) {
-  await sendTelegram(`✅ <b>ทดสอบการแจ้งเตือน</b>\nระบบ Monitoring Device เชื่อมต่อ Telegram สำเร็จ\n🕒 ${escHtml(thaiTime())}`, cfg);
+  await sendTelegram(`<b>[TEST] ทดสอบการแจ้งเตือน</b>\nระบบ Monitoring Device เชื่อมต่อ Telegram สำเร็จ\nเวลา ${escHtml(thaiTime())}`, cfg);
 }
 
 module.exports = { TOKEN_RE, CHAT_ID_RE, telegramState, queueAlert, flushAlerts, telegramConfig, sendTestMessage };

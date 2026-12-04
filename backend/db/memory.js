@@ -15,6 +15,9 @@ const mem = {
   usersLegacy: [],      // บัญชีระบบ login เดิม (scrypt) — ย้ายมาเก็บไว้เฉย ๆ ไม่ใช้ login แล้ว (ดู loadStore)
   deviceSnapshots: [],  // สแนปช็อตรายการอุปกรณ์รายปี { year, created_at, created_by, device_count, devices }
   checkHistory: [],     // ประวัติผลตรวจรายชั่วโมง { device_id, hour, checks, alive, latency_sum, latency_n }
+  boardCategories: [],  // เมนู Monitor: หมวด / สิ่งที่เฝ้า / แถวลูก (ดู db/monitorBoards.js)
+  boardSpots: [],
+  boardItems: [],
   historyIndex: new Map(), // `${device_id}|${hour}` -> แถวใน checkHistory (ไม่บันทึกลงไฟล์ สร้างใหม่ตอนโหลด)
 };
 
@@ -24,7 +27,8 @@ let lastSaved = '';
 function storeSnapshot() {
   return JSON.stringify({
     devices: mem.devices, maps: mem.maps, logs: mem.logs, settings: mem.settings,
-    users: mem.users, users_legacy: mem.usersLegacy, device_snapshots: mem.deviceSnapshots, check_history: mem.checkHistory
+    users: mem.users, users_legacy: mem.usersLegacy, device_snapshots: mem.deviceSnapshots, check_history: mem.checkHistory,
+    board_categories: mem.boardCategories, board_spots: mem.boardSpots, board_items: mem.boardItems
   });
 }
 
@@ -41,6 +45,9 @@ function loadStore() {
     mem.usersLegacy.push(...(data.users_legacy || []));
     mem.deviceSnapshots.push(...(data.device_snapshots || []));
     mem.checkHistory.push(...(data.check_history || []));
+    mem.boardCategories.push(...(data.board_categories || []));
+    mem.boardSpots.push(...(data.board_spots || []));
+    mem.boardItems.push(...(data.board_items || []));
     for (const r of mem.checkHistory) mem.historyIndex.set(`${r.device_id}|${r.hour}`, r);
     lastSaved = storeSnapshot();
     console.log(`[store] โหลดข้อมูลจาก ${STORE_FILE}: อุปกรณ์ ${mem.devices.length}, แผนผัง ${mem.maps.length}, ประวัติ ${mem.logs.length}`);

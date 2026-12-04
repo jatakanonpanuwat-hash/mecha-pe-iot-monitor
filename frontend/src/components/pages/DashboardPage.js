@@ -1,6 +1,6 @@
 // frontend/src/components/pages/DashboardPage.js
 import { useEffect, useMemo, useState } from 'react';
-import { Map as MapIcon } from 'lucide-react';
+import { CircleCheck, CircleX, Map as MapIcon } from 'lucide-react';
 import { formatAgo } from '../../utils/monitor';
 import { getEventStats, getLogs } from '../../utils/api';
 import { ColumnChart } from '../shared/ColumnChart';
@@ -278,7 +278,7 @@ export function DashboardPage({ devices, monitor, onClose, onSelect }) {
           <div className="dash-card">
             <div className="dash-card-title">อุปกรณ์ที่หลุดบ่อยที่สุด ({range} วัน)</div>
             {topDown.length === 0 ? (
-              <div className="dash-empty">{eventStats ? 'ไม่มีอุปกรณ์หลุดในช่วงนี้ 🎉' : '—'}</div>
+              <div className="dash-empty">{eventStats ? 'ไม่มีอุปกรณ์หลุดในช่วงนี้' : '—'}</div>
             ) : (
               <div className="dash-bars">
                 {topDown.map((t) => {
@@ -323,7 +323,7 @@ export function DashboardPage({ devices, monitor, onClose, onSelect }) {
           <div className="dash-card">
             <div className="dash-card-title">อุปกรณ์ที่มีปัญหา ({problems.length})</div>
             {problems.length === 0 ? (
-              <div className="dash-empty">ไม่มีอุปกรณ์ที่มีปัญหา 🎉</div>
+              <div className="dash-empty">ไม่มีอุปกรณ์ที่มีปัญหา</div>
             ) : (
               <div className="dash-list">
                 <table className="cctv-table">
@@ -356,7 +356,7 @@ export function DashboardPage({ devices, monitor, onClose, onSelect }) {
                   <tbody>
                     {events.map((l) => (
                       <tr key={l.id}>
-                        <td>{l.action === 'down' ? '🔴' : '🟢'}</td>
+                        <td>{l.action === 'down' ? <CircleX size={14} color="#ef4444" aria-label="Offline" /> : <CircleCheck size={14} color="#16a34a" aria-label="Online" />}</td>
                         <td>{l.device_name || '—'}</td>
                         <td style={{ whiteSpace: 'nowrap' }}>{formatAgo(l.timestamp)}</td>
                       </tr>

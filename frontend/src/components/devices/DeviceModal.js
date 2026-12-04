@@ -4,7 +4,7 @@ import { Activity, MapPin, MapPinOff, X } from 'lucide-react';
 import { formatAgo } from '../../utils/monitor';
 import { CatalogIcon, StatusPill, findStatus, findType, useCatalog } from '../shared/catalog';
 import { getLogs } from '../../utils/api';
-import { actionLabel } from '../pages/LogsPage';
+import { ActionLabel } from '../pages/LogsPage';
 import { useAuth } from '../shared/auth';
 import { DirectionDial } from '../map/DirectionDial';
 import { LanCombobox } from './LanCombobox';
@@ -310,7 +310,7 @@ export function DeviceModal({ device, maps, onClose, onSave, onDelete, onPing, o
           {history.map((h) => (
             <div key={h.id} className="device-history-row">
               <span className="mono">{new Date(h.timestamp).toLocaleString('th-TH')}</span>
-              <span>{actionLabel[h.action] || h.action}</span>
+              <span><ActionLabel action={h.action} /></span>
               <span className="grow">{h.details || ''}</span>
             </div>
           ))}

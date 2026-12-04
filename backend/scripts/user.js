@@ -105,7 +105,7 @@ const main = async () => {
     const rows = await users.list();
     if (!rows.length) console.log('ยังไม่มีบัญชี — สร้าง ADMIN คนแรกด้วย npm run user:add -- <userid> <username> "<ชื่อ>"');
     for (const u of rows) {
-      console.log(`${Number(u.is_active) ? '✓' : '✗'} ${String(u.role).padEnd(6)} ${String(u.userid).padEnd(12)} ${String(u.username).padEnd(16)} ${u.rfid ? '[บัตร]' : '[----]'} ${u.name}${u.process ? ` · ${u.process}` : ''}`);
+      console.log(`${Number(u.is_active) ? 'ON ' : 'OFF'} ${String(u.role).padEnd(6)} ${String(u.userid).padEnd(12)} ${String(u.username).padEnd(16)} ${u.rfid ? '[บัตร]' : '[----]'} ${u.name}${u.process ? ` · ${u.process}` : ''}`);
     }
     if (!env.USE_DB && mem.usersLegacy.length) console.log(`(มีบัญชีระบบ login เดิม ${mem.usersLegacy.length} บัญชีเก็บไว้ใน users_legacy — ใช้ login ไม่ได้แล้ว)`);
   } else {

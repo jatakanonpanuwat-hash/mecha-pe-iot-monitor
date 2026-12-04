@@ -311,3 +311,19 @@ export async function reorderTutorials(ids) {
 export async function deleteTutorial(id) {
   await request(`/tutorials/${id}`, { method: 'DELETE' });
 }
+
+// ---------- เมนู Monitor (ห้อง / ตู้ / หมวดอื่น) — backend/routes/monitorBoards.js ----------
+const enc = encodeURIComponent;
+export const getBoardCategories = (all = false) => request(`/boards/categories${all ? '?all=1' : ''}`);
+export const createBoardCategory = (data) => request('/boards/categories', sendJson('POST', data));
+export const updateBoardCategory = (id, data) => request(`/boards/categories/${enc(id)}`, sendJson('PUT', data));
+export const deleteBoardCategory = (id) => request(`/boards/categories/${enc(id)}`, { method: 'DELETE' });
+export const getBoardSpots = (categoryId) => request(`/boards/spots${categoryId ? `?category=${enc(categoryId)}` : ''}`);
+export const getBoardSpot = (id) => request(`/boards/spots/${enc(id)}`); // รวม items
+export const createBoardSpot = (data) => request('/boards/spots', sendJson('POST', data));
+export const updateBoardSpot = (id, data) => request(`/boards/spots/${enc(id)}`, sendJson('PUT', data));
+export const deleteBoardSpot = (id) => request(`/boards/spots/${enc(id)}`, { method: 'DELETE' });
+export const searchBoardItems = (q) => request(`/boards/items/search?q=${enc(q)}`);
+export const createBoardItem = (spotId, data) => request(`/boards/spots/${enc(spotId)}/items`, sendJson('POST', data));
+export const updateBoardItem = (id, data) => request(`/boards/items/${enc(id)}`, sendJson('PUT', data));
+export const deleteBoardItem = (id) => request(`/boards/items/${enc(id)}`, { method: 'DELETE' });

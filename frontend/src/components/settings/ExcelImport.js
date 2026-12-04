@@ -1,6 +1,6 @@
 // frontend/src/components/settings/ExcelImport.js
 import { useEffect, useRef, useState } from 'react';
-import { Download, FileSpreadsheet, FolderOpen, RefreshCw } from 'lucide-react';
+import { CircleCheck, CircleX, Download, FileSpreadsheet, FolderOpen, RefreshCw, TriangleAlert } from 'lucide-react';
 import {
   getXlsxSyncStatus,
   importXlsx,
@@ -45,7 +45,7 @@ export function ExcelImport({ onImported }) {
       setMsg(on ? 'เปิดซิงก์อัตโนมัติแล้ว' : 'ปิดซิงก์อัตโนมัติแล้ว');
       setTimeout(loadSync, 1500);
     } catch (err) {
-      setMsg(`❌ ${(err).message}`);
+      setMsg({ kind: 'error', text: err.message });
     }
   };
 
@@ -66,16 +66,18 @@ export function ExcelImport({ onImported }) {
         const res = r.result;
         const parts = [res.cameras && `กล้อง ${res.cameras.imported} ตัว`].filter(Boolean);
         const noImg = res.maps.filter((m) => m.status === 'no_image');
-        setMsg(
-          `✅ นำเข้าแล้ว: ${parts.join(', ')}` +
+        setMsg({
+          kind: 'ok',
+          text:
+            `นำเข้าแล้ว: ${parts.join(', ')}` +
             (noImg.length ? ` — แผนผังที่ไม่มีรูป: ${noImg.map((m) => m.map_name).join(', ')} (อัปโหลดรูปในแท็บ Map)` : ''),
-        );
+        });
         setPreview(null);
         setFile(null);
         onImported();
       }
     } catch (err) {
-      setMsg(`❌ ${(err).message}`);
+      setMsg({ kind: 'error', text: err.message });
       if (dryRun) setPreview(null);
     } finally {
       setBusy(false);
@@ -132,7 +134,7 @@ export function ExcelImport({ onImported }) {
             )}
             {sync.last_error && (
               <>
-                <br />⚠ {sync.last_error}
+                <br /><TriangleAlert size={12} color="#d97706" style={{ verticalAlign: '-1px' }} aria-hidden="true" /> {sync.last_error}
               </>
             )}
             {sync.enabled && (
@@ -187,7 +189,7 @@ export function ExcelImport({ onImported }) {
           ))}
           {preview.cameras === null && <div>ไม่พบข้อมูลที่จะนำเข้า</div>}
           {preview.warnings.map((w) => (
-            <div key={w}>⚠ {w}</div>
+            <div key={w}><TriangleAlert size={12} color="#d97706" style={{ verticalAlign: '-1px' }} aria-hidden="true" /> {w}</div>
           ))}
           <button
             className="btn btn-green btn-block"
@@ -201,7 +203,9 @@ export function ExcelImport({ onImported }) {
       )}
       {msg && (
         <p className="hint" style={{ marginTop: 8 }}>
-          {msg}
+          {typeof msg === 'object' && msg.kind === 'ok' && <CircleCheck size={13} color="#16a34a" style={{ verticalAlign: '-2px' }} aria-hidden="true" />}
+          {typeof msg === 'object' && msg.kind === 'error' && <CircleX size={13} color="#dc2626" style={{ verticalAlign: '-2px' }} aria-hidden="true" />}{' '}
+          {typeof msg === 'object' ? msg.text : msg}
         </p>
       )}
     </>

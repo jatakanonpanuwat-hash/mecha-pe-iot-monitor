@@ -31,6 +31,7 @@ backend/
 │   └── rateLimit.js      จำกัดจำนวนครั้ง (login / บัตร / สมัคร) — เขียนเอง ไม่ใช้ package
 ├── services/
 │   ├── auth.js           pure: bcryptjs hash/verify, JWT sign/verify, publicUser, normalizeRfid, ROLES · initSecret (โหมดไฟล์)
+│   ├── boards.js         pure: กติกาเมนู Monitor (หมวดตั้งต้น ห้อง/ตู้, clean/validate หมวด / รายการ / ของ)
 │   ├── checks.js         ตรวจอุปกรณ์ 1 ครั้ง: ping / TCP / SNMP
 │   ├── monitor.js        รอบตรวจอัตโนมัติ + ตัดสินสถานะ online / warning / offline
 │   ├── telegram.js       แจ้งเตือน Telegram (รวมทั้งรอบเป็นข้อความเดียว)
@@ -50,7 +51,8 @@ backend/
 │   ├── snapshots.js      สแนปช็อตรายการอุปกรณ์รายปี
 │   ├── catalog.js        รายการ ประเภท / สถานะ / โซน
 │   ├── settings.js       ค่าตั้งระบบ (key/value) + ค่าเริ่มต้น
-│   └── tutorials.js      รายการคู่มือ (เก็บเป็น JSON ในค่าตั้ง TUTORIALS — ไม่มีตาราง)
+│   ├── tutorials.js      รายการคู่มือ (เก็บเป็น JSON ในค่าตั้ง TUTORIALS — ไม่มีตาราง)
+│   └── monitorBoards.js  เมนู Monitor: monitor_categories / monitor_spots / monitor_items (fields / states / data เป็น JSON ใน LONGTEXT)
 ├── routes/               HTTP API — express.Router() ต่อกลุ่ม mount ที่ `${APP_BASE}/api/<กลุ่ม>`
 │   ├── auth.js           /auth/login, /auth/login-card, /auth/register, /auth/me, /auth/password, /auth/logout
 │   ├── users.js          /users (ADMIN ทั้งไฟล์)
@@ -60,6 +62,7 @@ backend/
 │   ├── catalog.js        /catalog/**
 │   ├── maps.js           /maps/**
 │   ├── tutorials.js      /tutorials/** (ไฟล์อยู่ใน uploads/tutorial-*)
+│   ├── monitorBoards.js  /boards/** — เมนู Monitor (คนละเรื่องกับ /monitor ที่เป็นวงตรวจ ping)
 │   ├── system.js         /health, /network, /admin/check      ┐ 3 ไฟล์นี้ mount ที่ `${APP_BASE}/api` ตรง ๆ
 │   ├── logs.js           /logs/**, /stats/events               │ เพราะมีหลาย prefix
 │   └── settings.js       /settings, /telegram/**               ┘
@@ -68,6 +71,7 @@ backend/
 │   ├── xlsx-writer.js    ตัวเขียนไฟล์ .xlsx (ไม่ใช้ package)
 │   └── uploads.js        รับไฟล์อัปโหลด (multer) + บันทึก/ลบใน uploads/
 ├── scripts/              สคริปต์ที่รันด้วยมือ
+│   ├── store-to-db.js        npm run db:import-store — ย้าย data/store.json เข้า MariaDB (INSERT IGNORE รันซ้ำได้, ไม่ย้าย users)
 │   ├── user.js               npm run user:add | user:passwd | user:disable | user:card | user:list (เขียน store ตรง — โหมดไฟล์ต้องปิด backend ก่อน)
 │   ├── seed-mock.js          npm run seed          ┐ เรียก API ของ backend ที่รันอยู่
 │   ├── import-from-sheet.js  npm run import:sheet  │ ด้วย header x-admin-secret
@@ -123,8 +127,9 @@ src/
     ├── layout/               โครงหน้าจอ: TopBar, Rail (เมนูซ้าย), SlidePanel (รายการข้างแผนผัง), BottomBar
     ├── map/                  แผนผัง: Viewer, PlacePanel, DirectionDial, ExportMapDialog + exportMapImage + exportLayout
     ├── devices/              ฟอร์มและหน้าต่างอุปกรณ์: DeviceModal, AddDeviceModal, DeviceHistory (กราฟ), ExportCsvDialog + ช่องกรอกร่วม
-    ├── pages/                หน้าเต็มจอ: Dashboard, ตารางอุปกรณ์, Log, Tutorial (คู่มือ), Settings
-    ├── settings/             ส่วนย่อยของหน้า Settings: จัดการรายการ, Excel, ผู้ใช้งาน (Users.js), Telegram, Ping ทั้งหมด
+    ├── pages/                หน้าเต็มจอ: Dashboard, ตารางอุปกรณ์, Monitor (BoardsPage — ห้อง/ตู้), Log, Tutorial (คู่มือ), Settings
+    ├── boards/               เมนู Monitor: SpotModal (รายละเอียด / แก้ / ของในตู้), boardUi (ไอคอนหมวด, ป้ายสถานะ)
+    ├── settings/             ส่วนย่อยของหน้า Settings: จัดการรายการ, Excel, ผู้ใช้งาน (Users.js), หมวด Monitor (BoardCategories.js), Telegram, Ping ทั้งหมด
     ├── shared/               ใช้หลายที่: auth (login 3 แท็บ / เมนูผู้ใช้ / context สิทธิ์), catalog (ไอคอน/สี/ป้ายสถานะ), ExportButton, ColumnChart
     ├── table/                ตัวกรอง/เรียงหัวคอลัมน์แบบ Excel: useDataTable + ColumnFilter + dataTable (pure, มี test)
     └── ui/confirm.js         กล่องยืนยัน confirmDialog()
@@ -173,6 +178,15 @@ src/
 1. สร้างไฟล์ใน `frontend/src/components/pages/`
 2. เพิ่มปุ่มใน `layout/Rail.js`
 3. เพิ่มเงื่อนไขแสดงหน้าใน `MonitorApp.js` (ค้นคำว่า `page === 'logs'`)
+
+### เพิ่มหมวด Monitor ใหม่ (เช่น "เครื่องจักร")
+ไม่ต้องแก้โค้ด — ADMIN เพิ่มที่ Settings → หมวด Monitor (ชื่อ / ไอคอน / ชนิด / ช่องข้อมูล / สถานะ)
+- ไอคอนใหม่: เพิ่มใน `BOARD_ICONS` (`frontend/src/components/boards/boardUi.js`)
+- สีใหม่: ต้องเพิ่มทั้ง `COLORS` (`backend/services/boards.js`), `COLOR_LABEL` (boardUi.js) และ CSS `.board-state.<สี>` / `.board-dot.<สี>` ใน `monitor.css`
+- ดึงจาก IPBASS (ยังไม่ทำ): หมวดมี `source = ipbass` และรายการมี `source_ref` เตรียมไว้ — ยิงด้วย raw fetch ตามกฎใน global CLAUDE.md แล้วส่งค่าที่แปลงแล้วเข้า `PUT /boards/spots/:id`
+
+### ห้ามใช้ emoji
+Korn สั่ง: ไม่มี emoji ในหน้าเว็บ / ข้อความ / Telegram / เทมเพลต Excel — ไอคอนใช้ `lucide-react` (ที่ใส่ไอคอนไม่ได้ใช้ป้ายข้อความ เช่น `[OFFLINE]`)
 
 ## ทดสอบก่อนส่งงาน
 

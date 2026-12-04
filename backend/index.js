@@ -47,6 +47,7 @@ app.use(`${API}/monitor`, require('./routes/monitor'));
 app.use(`${API}/catalog`, require('./routes/catalog'));
 app.use(`${API}/maps`, require('./routes/maps'));
 app.use(`${API}/tutorials`, require('./routes/tutorials'));
+app.use(`${API}/boards`, require('./routes/monitorBoards')); // เมนู Monitor: ห้อง / ตู้ / หมวดอื่น
 // ไฟล์ที่มีหลาย prefix: system (/health /network /admin), logs (/logs /stats), settings (/settings /telegram)
 app.use(API, require('./routes/system'));
 app.use(API, require('./routes/logs'));

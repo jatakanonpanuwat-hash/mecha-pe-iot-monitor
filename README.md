@@ -67,10 +67,14 @@ backend รันได้เลยโดยไม่ต้องสร้าง
 1. **สร้าง DB** (ว่าง ๆ) เช่น `CREATE DATABASE mecha_pe_iot CHARACTER SET utf8mb4;`
 2. **`backend/.env`** ก๊อปจาก `.env.example` แล้วใส่ `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME` + **`JWT_SECRET`** (บังคับในโหมด DB — สุ่มยาว ๆ) + `ADMIN_SECRET` (ให้สคริปต์ seed/import ใช้)
 3. **`npm run db:apply`** สร้างตาราง (รันซ้ำได้ — backend ก็รันให้ทุกครั้งที่เริ่มอยู่แล้ว)
-4. **`npm run user:add -- <รหัสพนักงาน> <username> "<ชื่อ>" ADMIN`** สร้าง ADMIN คนแรก (ถามรหัสผ่านแบบซ่อน)
-5. **`npm run user:card -- <username> <รหัสบัตร>`** ผูกบัตรให้ (ไม่บังคับ)
-6. `cd frontend && npm install && npm run build` → ได้ `frontend/build/`
-7. รัน backend (`npm start` หรือ service/pm2) แล้วตั้ง Apache ตามตัวอย่างข้างล่าง
+   - รองรับ MariaDB 10.3 ขึ้นไป (ทดสอบจริงกับ 10.3.39)
+4. **`npm run db:import-store -- --dry-run`** แล้ว **`npm run db:import-store`** ย้ายข้อมูลจากโหมดไฟล์ (`data/store.json`) เข้า DB — ทำก่อนเปิด backend ครั้งแรก
+   - รันซ้ำได้: แถวที่ id ซ้ำข้าม ไม่ทับ · log ย้ายเฉพาะตอนตาราง `logs` ยังว่าง · ไม่ย้ายบัญชีผู้ใช้
+   - ไฟล์อื่น: `--file "<path>"`
+5. **`npm run user:add -- <รหัสพนักงาน> <username> "<ชื่อ>" ADMIN`** สร้าง ADMIN คนแรก (ถามรหัสผ่านแบบซ่อน)
+6. **`npm run user:card -- <username> <รหัสบัตร>`** ผูกบัตรให้ (ไม่บังคับ)
+7. `cd frontend && npm install && npm run build` → ได้ `frontend/build/`
+8. รัน backend (`npm start` หรือ service/pm2) แล้วตั้ง Apache ตามตัวอย่างข้างล่าง
 
 > ⚠️ backend ต้องรันบนเครื่องที่อยู่วง LAN เดียวกับอุปกรณ์ (มัน ping เอง)
 
@@ -189,7 +193,33 @@ IP ของ mock ตั้งใจให้ได้สถานะต่า�
 | PUT | `/tutorials/:id` | admin | แก้ชื่อ / คำอธิบาย | tutorials |
 | PUT | `/tutorials/order` | admin | เรียงลำดับ (`{ ids }`) | tutorials |
 | DELETE | `/tutorials/:id` | admin | ลบคู่มือ + ไฟล์ | tutorials |
+| GET | `/boards/categories` | | หมวดของเมนู Monitor (ห้อง / ตู้ / ...) — `?all=1` รวมหมวดที่ปิด · ครั้งแรกสร้างหมวดตั้งต้นให้ | monitorBoards |
+| POST | `/boards/categories` | admin | เพิ่มหมวด `{ name, icon, kind: job\|inventory\|custom, source, sort, is_active, fields, states }` | monitorBoards |
+| PUT | `/boards/categories/:id` | admin | แก้หมวด (ส่งเฉพาะที่จะแก้) | monitorBoards |
+| DELETE | `/boards/categories/:id` | admin | ลบหมวด — ยังมีรายการอยู่ = 409 | monitorBoards |
+| GET | `/boards/spots` | | รายการในหมวด `?category=<id>` พร้อม `item_count` | monitorBoards |
+| GET | `/boards/spots/:id` | | รายการเดียว + `items` (ของข้างใน) | monitorBoards |
+| POST | `/boards/spots` | editor | เพิ่ม `{ category_id, name, state, current_job, data, zone, map_id, x_percent, y_percent, source_ref, remark }` — `data` รับเฉพาะ key ที่หมวดประกาศ | monitorBoards |
+| PUT | `/boards/spots/:id` | editor | แก้ (ส่งเฉพาะที่จะแก้) — เปลี่ยนสถานะ / งาน ลง Log | monitorBoards |
+| DELETE | `/boards/spots/:id` | editor | ลบพร้อมของข้างใน | monitorBoards |
+| GET | `/boards/items/search` | | ค้นของทุกตู้ `?q=` (ชื่อ / รหัส) พร้อม `spot_name` | monitorBoards |
+| POST | `/boards/spots/:id/items` | editor | เพิ่มของ `{ code, name, qty, unit, remark }` | monitorBoards |
+| PUT | `/boards/items/:id` | editor | แก้ของ | monitorBoards |
+| DELETE | `/boards/items/:id` | editor | ลบของ | monitorBoards |
 | GET | `/uploads/<ไฟล์>` | | ไฟล์ที่อัปโหลด (รูปแผนผัง / ไอคอน / คู่มือ) — Express เสิร์ฟ static พร้อม `nosniff` + CSP sandbox | index.js |
+
+## เมนู Monitor (ห้อง / ตู้ / หมวดอื่น)
+
+ดูว่า**ห้องกำลังรันงานอะไร** และ**ตู้มีของอะไร** ในระบบเดียวกับอุปกรณ์ IT (ปุ่ม "Monitor" ในแถบซ้าย)
+
+- **หมวด** (Settings → หมวด Monitor, ADMIN): ตั้งชื่อ ไอคอน ชนิด ช่องข้อมูล และชุดสถานะเอง — ตั้งต้นมี "ห้อง" กับ "ตู้"
+  - `job` = มีช่อง "งานที่กำลังรัน" + สถานะ เช่น เดินงาน / เตรียมงาน / ว่าง / หยุด
+  - `inventory` = มีรายการของข้างใน + ช่องค้นของว่าอยู่ตู้ไหน
+  - `custom` = ช่องข้อมูลอย่างเดียว
+- **รายการ** (USER / ADMIN แก้ได้ · ทุกคนดูได้): ตารางมาตรฐาน กรองหัวคอลัมน์ / freeze / Excel · การ์ดนับตามสถานะกดกรองได้ · กดแถวเปิดรายละเอียด เปลี่ยนสถานะได้ทันที
+- ทุกการแก้ลงหน้า Log (กิจกรรม "Monitor: ...")
+- ข้อมูลกรอกในเว็บ · หมวดที่ตั้งแหล่งข้อมูลเป็น IPBASS มีช่อง "รหัสอ้างอิง" เตรียมไว้ แต่**ยังไม่ดึงอัตโนมัติ** (ต้องรู้ family, การจับคู่ห้องกับรหัส และขอ token ก่อน)
+- ยังไม่แสดงเป็นหมุดบนแผนผัง (เก็บ `map_id` / ตำแหน่งไว้แล้ว)
 
 ## ระบบบันทึกและ Monitor อุปกรณ์ IT / เครือข่าย
 

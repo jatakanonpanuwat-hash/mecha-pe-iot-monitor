@@ -1,6 +1,6 @@
 // frontend/src/components/layout/SlidePanel.js
 import { useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, ImagePlus, MapPin, Pencil, Plus, Trash2, Upload, X, MapPinOff } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ImagePlus, Map as MapIcon, MapPin, Pencil, Plus, Trash2, Upload, X, MapPinOff } from 'lucide-react';
 import cn from 'clsx';
 import { CatalogIcon, StatusPill, findType, useCatalog } from '../shared/catalog';
 import { useAuth } from '../shared/auth';
@@ -316,7 +316,7 @@ export function SlidePanel(props) {
                   {d.ip_address || ''}
                   {d.last_latency_ms != null && ` · ${d.last_latency_ms}ms`}
                   {!onlyMap && d.map_id && d.map_id !== props.activeMapId && mapNameOf(d.map_id) && (
-                    <> · 🗺 {mapNameOf(d.map_id)}</>
+                    <> · <MapIcon size={11} style={{ verticalAlign: '-1px' }} aria-hidden="true" /> {mapNameOf(d.map_id)}</>
                   )}
                 </span>
                 {d.hide_on_map && d.x_percent == null ? (

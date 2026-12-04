@@ -1,12 +1,13 @@
 // frontend/src/components/pages/SettingsPage.js
 import { useState } from 'react';
-import { BellRing, FileSpreadsheet, ListChecks, Lock, Map as MapIcon, Radar, Users } from 'lucide-react';
+import { BellRing, Boxes, FileSpreadsheet, ListChecks, Lock, Map as MapIcon, Radar, Users } from 'lucide-react';
 import cn from 'clsx';
 import { CatalogIcon } from '../shared/catalog';
 import { ExcelImport } from '../settings/ExcelImport';
 import { useCatalog } from '../shared/catalog';
 import { roleLabel, useAuth } from '../shared/auth';
 import { UsersTable } from '../settings/Users';
+import { BoardCategories } from '../settings/BoardCategories';
 import { TelegramSection } from '../settings/TelegramSection';
 import { MonitorRunLog } from '../settings/MonitorRunLog';
 
@@ -14,6 +15,7 @@ const SECTIONS = [
   { key: 'users', icon: Users, title: 'ผู้ใช้งาน', desc: 'บัญชี login · สิทธิ์ Admin / User / Common · ผูกบัตร' },
   { key: 'monitor', icon: Radar, title: 'Monitor', desc: 'ping อัตโนมัติ · รอบเวลา · เกณฑ์สถานะ' },
   { key: 'telegram', icon: BellRing, title: 'แจ้งเตือน Telegram', desc: 'ส่งข้อความเมื่ออุปกรณ์ Offline / กลับมา Online' },
+  { key: 'boards', icon: Boxes, title: 'หมวด Monitor', desc: 'ห้อง / ตู้ / หมวดอื่น · ช่องข้อมูล · สถานะ' },
   { key: 'catalog', icon: ListChecks, title: 'ประเภท / สถานะ / โซน', desc: 'ไอคอน สี และชื่อของรายการ' },
   { key: 'import', icon: FileSpreadsheet, title: 'นำเข้าจาก Excel', desc: 'นำเข้าอุปกรณ์และแผนผังจากไฟล์' },
 ];
@@ -103,6 +105,8 @@ export function SettingsPage(props) {
               {current.key === 'users' && <UsersTable />}
 
               {current.key === 'telegram' && <TelegramSection />}
+
+              {current.key === 'boards' && <BoardCategories />}
 
               {current.key === 'monitor' && (
                 <>

@@ -27,6 +27,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { DeviceModal } from './devices/DeviceModal';
 import { DeviceTablePage } from './pages/DeviceTablePage';
 import { LogsPage } from './pages/LogsPage';
+import { BoardsPage } from './pages/BoardsPage';
 import { TutorialPage } from './pages/TutorialPage';
 import { CatalogModal } from './settings/CatalogModal';
 import { CatalogContext, EMPTY_CATALOG } from './shared/catalog';
@@ -653,6 +654,7 @@ export function MonitorApp() {
         onPanel={openPanel}
         onOpenTable={() => togglePage('table')}
         onOpenLogs={() => togglePage('logs')}
+        onOpenBoards={() => togglePage('boards')}
         page={page}
         onOpenDashboard={() => togglePage('dashboard')}
         onOpenSettings={() => togglePage('settings')}
@@ -679,6 +681,8 @@ export function MonitorApp() {
           />
         ) : page === 'tutorial' ? (
           <TutorialPage onClose={() => setPage('map')} />
+        ) : page === 'boards' ? (
+          <BoardsPage onClose={() => setPage('map')} maps={maps} />
         ) : page === 'logs' ? (
           <LogsPage onClose={() => setPage('map')} />
         ) : page === 'table' ? (

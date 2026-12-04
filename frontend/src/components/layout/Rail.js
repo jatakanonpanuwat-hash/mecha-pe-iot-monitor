@@ -1,9 +1,9 @@
 // frontend/src/components/layout/Rail.js
-import { BookOpen, History, LayoutDashboard, Map as MapIcon, Settings, Table } from 'lucide-react';
+import { BookOpen, Boxes, History, LayoutDashboard, Map as MapIcon, Settings, Table } from 'lucide-react';
 import cn from 'clsx';
 import { useAuth } from '../shared/auth';
 
-export function Rail({ panelOpen, onPanel, onOpenTable, onOpenLogs, page, onOpenDashboard, onOpenSettings, onOpenTutorial }) {
+export function Rail({ panelOpen, onPanel, onOpenTable, onOpenLogs, onOpenBoards, page, onOpenDashboard, onOpenSettings, onOpenTutorial }) {
   const { isAdmin } = useAuth();
   return (
     <nav className="rail">
@@ -30,6 +30,14 @@ export function Rail({ panelOpen, onPanel, onOpenTable, onOpenLogs, page, onOpen
       >
         <Table />
         <span>List</span>
+      </button>
+      <button
+        className={cn('rail-btn', page === 'boards' && 'active')}
+        title="Monitor - ห้อง / ตู้ / หมวดอื่น"
+        onClick={onOpenBoards}
+      >
+        <Boxes />
+        <span>Monitor</span>
       </button>
       <button
         className={cn('rail-btn', page === 'logs' && 'active')}
