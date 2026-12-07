@@ -1,15 +1,8 @@
-// frontend/src/components/layout/BottomBar.js
+// frontend/src/components/layout/BottomBar.js — แถบล่าง: การเชื่อมต่อ + เครือข่าย (ทุกแอป) แล้วต่อด้วยกลุ่มของแต่ละแอป (children)
 import { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import cn from 'clsx';
-import { formatAgo } from '../../utils/monitor';
 import { getNetworkInfo } from '../../utils/api';
-
-const modeLabel = {
-  view: 'โหมด: ดู',
-  place: 'โหมด: วางอุปกรณ์',
-  move: 'โหมด: ย้ายอุปกรณ์',
-};
 
 const NETWORK_POLL_MS = 20000;
 
@@ -44,8 +37,10 @@ function useNetworkInfo() {
   return { info, browserOnline };
 }
 
-export function BottomBar({ connected, deviceCount, mapName, mode, zoom, monitor }) {
+// connected ไม่ส่งมา (แอปที่ยังไม่มี API ของตัวเอง) = ถือว่าต่อ backend ได้เมื่อ /network ตอบ
+export function BottomBar({ connected: connectedProp, children }) {
   const { info, browserOnline } = useNetworkInfo();
+  const connected = connectedProp ?? info != null;
   const [netOpen, setNetOpen] = useState(false);
   const server = info?.server;
   const wifi = server?.wifi;
@@ -93,27 +88,7 @@ export function BottomBar({ connected, deviceCount, mapName, mode, zoom, monitor
             <ChevronDown size={12} />
           </button>
         </div>
-        <span className="bar-divider" />
-        <div className="bar-group">
-          <span className="bar-group-label">มอนิเตอร์</span>
-          <span>
-            อุปกรณ์ <span className="mono">{deviceCount}</span> ตัว
-          </span>
-          {monitor && (
-            <span>
-              {monitor.enabled
-                ? `ping ทุก ${monitor.intervalSec} วิ. • รอบล่าสุด ${formatAgo(monitor.lastRunAt)} (${monitor.checked} เครื่อง)`
-                : 'ping อัตโนมัติ: ปิด'}
-            </span>
-          )}
-        </div>
-        <span className="spacer" />
-        <div className="bar-group">
-          <span className="bar-group-label">มุมมอง</span>
-          {mapName && <span>แผนที่: {mapName}</span>}
-          <span>{modeLabel[mode]}</span>
-          <span className="mono">{Math.round(zoom * 100)}%</span>
-        </div>
+        {children}
       </div>
       {netOpen && (
         <div className="net-dropdown" role="dialog" aria-label="ข้อมูลเครือข่าย">

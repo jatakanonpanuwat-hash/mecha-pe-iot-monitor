@@ -2022,8 +2022,9 @@
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   height: 60px; padding: 0 24px; background: #fff; border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
-.cctv-app .home-top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.cctv-app .app-placeholder { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 64px 16px; text-align: center; }
+.cctv-app .app-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 32px 16px; text-align: center; }
+.cctv-app .app-placeholder h1 { margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; }
+.cctv-app .app-placeholder .home-sub { margin: 0; }
 .cctv-app .home-main { max-width: 1080px; margin: 0 auto; padding: 36px 24px 64px; }
 .cctv-app .home-main h1 { margin: 0; font-size: 20px; font-weight: 700; color: #0f172a; }
 .cctv-app .home-sub { margin: 4px 0 24px; font-size: 13px; color: #64748b; }

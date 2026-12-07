@@ -24,6 +24,7 @@ import {
 import { ConfirmProvider, confirmDialog } from './ui/confirm';
 import { AddDeviceModal } from './devices/AddDeviceModal';
 import { BottomBar } from './layout/BottomBar';
+import { DeviceBarGroups } from './layout/DeviceBarGroups';
 import { DashboardPage } from './pages/DashboardPage';
 import { DeviceModal } from './devices/DeviceModal';
 import { DeviceTablePage } from './pages/DeviceTablePage';
@@ -736,14 +737,15 @@ export function MonitorApp() {
           </button>
         </div>
       )}
-      <BottomBar
-        connected={connected}
-        deviceCount={devices.length}
-        mapName={activeMap?.map_name || ''}
-        mode={mode}
-        zoom={zoom}
-        monitor={monitorStatus}
-      />
+      <BottomBar connected={connected}>
+        <DeviceBarGroups
+          deviceCount={devices.length}
+          mapName={activeMap?.map_name || ''}
+          mode={mode}
+          zoom={zoom}
+          monitor={monitorStatus}
+        />
+      </BottomBar>
       {modal === 'catalog' && (
         <CatalogModal
           catalog={catalog}

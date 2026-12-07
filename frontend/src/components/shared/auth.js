@@ -6,8 +6,8 @@
 // ⚠️ ซ่อนปุ่มตาม canEdit / isAdmin ไม่พอ — backend เช็คสิทธิ์ซ้ำทุกเส้น (middleware/auth.js)
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Activity, ChevronDown, CreditCard, KeyRound, LogIn, LogOut, UserPlus, UserRound, X } from 'lucide-react';
-import { changeMyPassword, login, loginCard, register } from '../../utils/api';
-import { ROLE_LABEL, SELF_REGISTER_ROLES, canEdit, isAdmin } from '../../utils/auth';
+import { changeMyPassword, login, loginCard, logoutApi, register } from '../../utils/api';
+import { ROLE_LABEL, SELF_REGISTER_ROLES, canEdit, clearSession, isAdmin, setSession } from '../../utils/auth';
 import { confirmDialog } from '../ui/confirm';
 
 // ---------- context ----------
@@ -346,6 +346,26 @@ export function ChangePasswordModal({ onDone, onClose }) {
       </form>
     </div>
   );
+}
+
+// ---------- เมนูผู้ใช้ + หน้าต่างเปลี่ยนรหัส (สำหรับหน้าที่ไม่ใช่ MonitorApp) ----------
+// คืน { menu, modal } — วาง menu ในแถบบน และ modal ไว้ใน ConfirmProvider (เปลี่ยนรหัสใช้ confirmDialog)
+// logout = ล้าง session แล้ว RequireLogin (App.js) พาไปหน้า login เอง
+export function useAccountMenu() {
+  const [pwOpen, setPwOpen] = useState(false);
+  const logout = () => {
+    logoutApi().catch(() => {}); // แค่ให้ server log ไว้ — token เป็น JWT ล้างฝั่งเครื่องก็พอ
+    clearSession();
+  };
+  return {
+    menu: <UserMenu onLogout={logout} onChangePassword={() => setPwOpen(true)} />,
+    modal: pwOpen && (
+      <ChangePasswordModal
+        onDone={(next) => { setSession(next); setPwOpen(false); }}
+        onClose={() => setPwOpen(false)}
+      />
+    ),
+  };
 }
 
 // ---------- ปุ่มผู้ใช้บน TopBar ----------
