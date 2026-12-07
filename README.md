@@ -19,7 +19,8 @@ MECHA_PE_IOT_MONITOR/
 │   └── .env.example         ค่าตั้งทั้งหมดพร้อมคำอธิบาย
 ├── frontend/                React (CRA) — homepage /MECHA-PE-IOT-MONITOR
 │   └── src/
-│       ├── index.js, App.js       จุดเริ่ม (หน้าเดียว: MonitorApp)
+│       ├── index.js, App.js       จุดเริ่ม + router (/login → / เมนูแอป → /devices)
+│       ├── apps.js                รายชื่อแอปบนหน้าเมนู
 │       ├── components/            MonitorApp + layout/ map/ devices/ pages/ settings/ shared/ table/ ui/
 │       ├── utils/api.js           ฟังก์ชันเรียก API ทั้งหมด
 │       ├── utils/auth.js          session ของการ login
@@ -107,12 +108,12 @@ Alias /MECHA-PE-IOT-MONITOR "D:/SCRIPT/WEB/MECHA_PE_IOT_MONITOR/frontend/build"
 
 ## Login และสิทธิ์
 
-ดูข้อมูลทั้งหมดได้โดยไม่ต้อง login — login เมื่อจะแก้ไข
+ต้อง login ก่อนใช้งานทุกหน้า: เปิดเว็บ → หน้า login → หน้าเมนูแอป (`/`) → กดการ์ดเข้าแอป (`/devices` — มีทั้งอุปกรณ์และ Monitor ห้อง / ตู้)
+backend ปฏิเสธทุก `/api` ที่ไม่มี token (401) ยกเว้น `/auth/*` และ `/health` · สคริปต์ที่ส่ง `x-admin-secret` ผ่านได้ · ไฟล์ใน `/api/uploads` (รูปแผนผัง) ยังเปิดได้โดยไม่ต้องมี token เพราะ `<img>` แนบ token ไม่ได้
 
 | role | ทำอะไรได้ |
 | ---- | -------- |
-| (ไม่ login) | ดูแผนผัง / Dashboard / รายการ / Log / คู่มือ |
-| **COMMON** | login ได้ แต่ดูอย่างเดียวเหมือนไม่ login |
+| **COMMON** | ดูแผนผัง / Dashboard / รายการ / Log / คู่มือ (ดูอย่างเดียว) |
 | **USER** | เพิ่ม / ย้าย / หมุน / แก้ / ลบอุปกรณ์, สั่ง ping ทั้งหมด |
 | **ADMIN** | ทุกอย่างของ USER + ตั้งค่า, แผนผัง, ประเภท/สถานะ/โซน, นำเข้า Excel, คู่มือ, สแนปช็อต, จัดการผู้ใช้ |
 

@@ -1,9 +1,8 @@
 // frontend/src/utils/api.js — ตัวเรียก API ตัวเดียวของแอป (เดิม app/utils/monitorClient.ts)
 // backend ตอบ error มาในรูป { error: "..." } เสมอ (backend/middleware/errorHandler.js)
 //
-// แนบ Bearer token เมื่อ login อยู่ (utils/auth.js) — ดูข้อมูลไม่ต้อง login, backend กั้นเฉพาะงานแก้ไข/ตั้งค่า
-// ⚠️ 401 = ล้าง session อย่างเดียว ห้าม redirect / เตะออกจากหน้า (หน้านี้เปิดดูได้โดยไม่ login)
-//    MonitorApp ฟัง onSessionChange แล้วเปิดหน้าต่าง login ให้เอง
+// แนบ Bearer token เมื่อ login อยู่ (utils/auth.js) — backend ปฏิเสธทุกเส้นที่ไม่มี token ยกเว้น /auth/* และ /health
+// ⚠️ 401 = ล้าง session อย่างเดียว ไม่ redirect เอง — RequireLogin (App.js) ฟัง session แล้วพาไปหน้า login ให้
 // ⚠️ IPBASS / SAP Hana ต้องยิง raw fetch ไม่ผ่านไฟล์นี้ (กฎใน global CLAUDE.md)
 import { API_BASE, APP_BASE } from './config';
 import { clearSession, getToken } from './auth';
@@ -23,7 +22,7 @@ async function request(path, init = {}) {
   }
   if (!res.ok) {
     // token ที่ส่งไปใช้ไม่ได้แล้ว (หมดอายุ / บัญชีถูกปิด) — login ผิดตอนยังไม่มี session ไม่ต้องล้างอะไร
-    if (res.status === 401 && token) clearSession();
+    if (res.status === 401 && token) clearSession('เซสชันหมดอายุหรือบัญชีถูกเปลี่ยนแปลง — กรุณาเข้าสู่ระบบใหม่');
     const err = new Error(data?.error || `${init.method || 'GET'} ${path} failed: ${res.status}`);
     err.status = res.status;
     throw err;

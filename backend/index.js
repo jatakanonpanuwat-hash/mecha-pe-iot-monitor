@@ -12,7 +12,7 @@ const cors = require('cors');
 const path = require('path');
 const env = require('./config/env');
 const { initMemoryStore } = require('./db/memory');
-const { identify } = require('./middleware/auth');
+const { identify, requireApiLogin } = require('./middleware/auth');
 const { errorHandler, notFoundApi } = require('./middleware/errorHandler');
 
 const API = `${env.APP_BASE}/api`;
@@ -38,6 +38,8 @@ app.use(`${API}/uploads`, express.static(env.UPLOADS_DIR, {
 
 // อ่านตัวตนจาก token / x-admin-secret ทุก request (ไม่บังคับ login) — ต้องอยู่หลัง express.json และก่อน routes
 app.use(API, identify);
+// ต้อง login ก่อนเรียก API ใด ๆ (ยกเว้น /auth/*, /health) — อยู่หลัง identify เพราะใช้ req.user
+app.use(API, requireApiLogin);
 
 app.use(`${API}/auth`, require('./routes/auth'));
 app.use(`${API}/users`, require('./routes/users'));

@@ -1,6 +1,7 @@
 // backend/middleware/auth.js — อ่านตัวตน + กั้นเส้นที่ต้อง login / ต้องเป็น USER ขึ้นไป / ต้องเป็น ADMIN
 //
-// ขอบเขต: ดูข้อมูลได้ทุกคนโดยไม่ต้อง login (จอ monitor ติดผนัง) — login เฉพาะงานแก้ไข
+// ขอบเขต: ต้อง login ก่อนใช้งานทุกอย่าง (หน้าเว็บเปิดที่หน้า login แล้วไปหน้าเมนูแอป)
+//   requireApiLogin = ทุก /api ยกเว้น /auth และ /health (ใส่ทั้งแอปใน index.js) — COMMON ดูได้อย่างเดียว
 //   requireEditor = ADMIN | USER  (เพิ่ม/แก้/ลบ/ย้ายอุปกรณ์, สั่ง ping ทั้งหมด)
 //   requireAdmin  = ADMIN         (ตั้งค่า, รายการประเภท/สถานะ/โซน, แผนผัง, นำเข้า, สแนปช็อต, คู่มือ, ผู้ใช้)
 // header x-admin-secret ที่ตรง ADMIN_SECRET = สิทธิ์ ADMIN (ให้สคริปต์ seed / import ใช้ — ไม่ต้อง login)
@@ -63,6 +64,15 @@ const identify = async (req, res, next) => {
 
 const requireLogin = (req, res, next) => (req.user ? next() : next(new AppError(NEED_LOGIN, 401)));
 
+// ประตูกลางของ API: ไม่ login = ดูข้อมูลไม่ได้ (หน้าเว็บกั้นไว้ก็จริง แต่ซ่อนหน้าอย่างเดียวไม่พอ — เรียก API ตรงได้)
+// ⚠️ เส้นที่ต้องเปิดก่อน login มีแค่ /auth/* (login / บัตร / สมัคร) กับ /health — เพิ่มเส้นสาธารณะใหม่ต้องใส่ใน PUBLIC_PATHS
+//    x-admin-secret ผ่านได้ (สคริปต์ seed / import อ่านข้อมูลด้วย) · /api/uploads อยู่ก่อนประตูนี้ เพราะ <img> แนบ Bearer ไม่ได้
+const PUBLIC_PATHS = [/^\/auth(\/|$)/, /^\/health$/];
+const requireApiLogin = (req, res, next) => {
+  if (req.user || req.viaSecret || PUBLIC_PATHS.some((re) => re.test(req.path))) return next();
+  next(new AppError(NEED_LOGIN, 401));
+};
+
 const requireEditor = (req, res, next) => {
   if (req.viaSecret) return next();
   if (!req.user) return next(new AppError(NEED_LOGIN, 401));
@@ -80,4 +90,4 @@ const requireAdmin = (req, res, next) => {
 // ชื่อผู้ทำรายการ (ใส่ใน Log / created_by)
 const actorName = (req) => (req.user ? req.user.name || req.user.username : req.viaSecret ? 'admin-secret' : null);
 
-module.exports = { identify, requireLogin, requireEditor, requireAdmin, actorName };
+module.exports = { identify, requireLogin, requireApiLogin, requireEditor, requireAdmin, actorName };

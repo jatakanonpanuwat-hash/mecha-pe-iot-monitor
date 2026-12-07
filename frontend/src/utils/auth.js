@@ -1,7 +1,7 @@
 // frontend/src/utils/auth.js — session ของการ login (ลอกจาก MECHA2_QC_GAUGE_SYSTEM)
 //
-// ขอบเขต: ดูแผนผัง / Dashboard / รายการ ได้โดยไม่ login · login เมื่อจะแก้ไข (USER) หรือตั้งค่า (ADMIN)
-// token ถูกแนบไปกับทุก request ที่ผ่าน utils/api.js เมื่อมี session — backend สนใจเฉพาะเส้นที่กั้นไว้
+// ขอบเขต: ต้อง login ก่อนเข้าทุกหน้า (App.js กั้นด้วย RequireLogin) · COMMON ดูอย่างเดียว · USER แก้ไข · ADMIN ตั้งค่า
+// token ถูกแนบไปกับทุก request ที่ผ่าน utils/api.js — backend ปฏิเสธทุก /api ที่ไม่มี token (ยกเว้น /auth, /health)
 //
 // ⚠️ อ่านและเขียน localStorage ห่อ try/catch ทั้งคู่ — โหมด private / นโยบายบล็อกคุกกี้ throw ได้
 //    ต้องแปลว่า "ยังไม่ได้ login" ไม่ใช่หน้าขาว
@@ -48,14 +48,23 @@ export const ROLE_LABEL = { ADMIN: 'Admin', USER: 'User', COMMON: 'Common' };
 const notify = () => listeners.forEach((fn) => fn(getSession()));
 
 export const setSession = (session) => {
+  endReason = '';
   try { localStorage.setItem(KEY, JSON.stringify(session)); } catch { /* จำไม่ได้ก็ต้อง login ใหม่ */ }
   notify();
 };
 
-export const clearSession = () => {
+// เหตุผลที่ session หลุด (เช่น token หมดอายุ) — หน้า login อ่านไปโชว์ด้วย getEndReason() · ล้างเมื่อ login ใหม่
+// logout ด้วยปุ่มไม่ใส่ reason = ไม่ต้องเตือนอะไร
+// (ไม่ทำแบบอ่านแล้วลบ — StrictMode เรียก initializer ของ useState 2 รอบ รอบหลังจะได้ค่าว่าง)
+let endReason = '';
+
+export const clearSession = (reason = '') => {
+  endReason = reason;
   try { localStorage.removeItem(KEY); } catch { /* ไม่มีอะไรให้ลบ */ }
   notify();
 };
+
+export const getEndReason = () => endReason;
 
 export const onSessionChange = (fn) => {
   listeners.add(fn);

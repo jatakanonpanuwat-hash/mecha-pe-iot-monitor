@@ -1,12 +1,13 @@
-// frontend/src/components/shared/auth.js — context สิทธิ์ + หน้าต่าง login (รหัสผ่าน / แตะบัตร / สมัคร) + เมนูผู้ใช้บน TopBar
+// frontend/src/components/shared/auth.js — context สิทธิ์ + กล่อง login (รหัสผ่าน / แตะบัตร / สมัคร) แบบหน้าเต็มและแบบหน้าต่าง + เมนูผู้ใช้บน TopBar
 //
-// session จริงอยู่ใน utils/auth.js (localStorage) — ไฟล์นี้แค่ UI · ดูข้อมูลไม่ต้อง login
+// session จริงอยู่ใน utils/auth.js (localStorage) — ไฟล์นี้แค่ UI · ต้อง login ก่อนเข้าทุกหน้า (RequireLogin ใน App.js)
+// LoginBox ใช้ร่วม 2 ที่: LoginPage (หน้าแรกก่อนเข้าระบบ) และ LoginModal (สลับบัญชีจากในแอป เช่น COMMON จะแก้ไข)
 // สิทธิ์: ADMIN = ทุกอย่าง + ตั้งค่า + ผู้ใช้ · USER = เพิ่ม/ย้าย/แก้อุปกรณ์ · COMMON = login ได้แต่ดูอย่างเดียว
 // ⚠️ ซ่อนปุ่มตาม canEdit / isAdmin ไม่พอ — backend เช็คสิทธิ์ซ้ำทุกเส้น (middleware/auth.js)
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { ChevronDown, CreditCard, KeyRound, LogIn, LogOut, UserPlus, UserRound, X } from 'lucide-react';
+import { Activity, ChevronDown, CreditCard, KeyRound, LogIn, LogOut, UserPlus, UserRound, X } from 'lucide-react';
 import { changeMyPassword, login, loginCard, register } from '../../utils/api';
-import { ROLE_LABEL, SELF_REGISTER_ROLES } from '../../utils/auth';
+import { ROLE_LABEL, SELF_REGISTER_ROLES, canEdit, isAdmin } from '../../utils/auth';
 import { confirmDialog } from '../ui/confirm';
 
 // ---------- context ----------
@@ -15,6 +16,14 @@ export const AuthContext = createContext({ user: null, canEdit: false, isAdmin: 
 export const useAuth = () => useContext(AuthContext);
 
 export const roleLabel = (r) => ROLE_LABEL[r] || r;
+
+/** ค่าของ AuthContext จาก session — requestLogin = เปิดหน้าต่าง login (สลับบัญชี) */
+export const authValue = (session, requestLogin = () => {}) => ({
+  user: session?.user || null,
+  canEdit: canEdit(session),
+  isAdmin: isAdmin(session),
+  requestLogin,
+});
 
 const MIN_PASSWORD = 6; // ⚠️ ต้องตรงกับ MIN_PASSWORD ใน backend/services/auth.js
 
@@ -31,29 +40,59 @@ const TABS = [
   { key: 'register', icon: UserPlus, label: 'สมัคร' },
 ];
 
-/** onDone({ token, user }) เมื่อ login สำเร็จ */
+/** หน้าต่าง login ในแอป (สลับบัญชี) — onDone({ token, user }) เมื่อ login สำเร็จ */
 export function LoginModal({ reason, onDone, onClose }) {
+  return (
+    <div className="modal" onClick={onClose}>
+      <div className="modal-box auth-box" onClick={(e) => e.stopPropagation()}>
+        <LoginBox reason={reason} onDone={onDone} onClose={onClose} />
+      </div>
+    </div>
+  );
+}
+
+/** หน้า login เต็มจอ (ก่อนเข้าระบบ) — ไม่มีปุ่มปิด เพราะยังไม่มีที่ให้กลับไป */
+export function LoginPage({ reason, onDone }) {
+  return (
+    <div className="cctv-app portal-page login-page">
+      <div className="portal-brand">
+        <div className="brand-logo"><Activity /></div>
+        <div className="brand-text">
+          <b>MONITORING DEVICE</b>
+          <span>IT • NETWORK MONITOR</span>
+        </div>
+      </div>
+      <div className="modal-box auth-box">
+        <LoginBox reason={reason} onDone={onDone} />
+      </div>
+    </div>
+  );
+}
+
+// ตัวกล่อง (หัว + แท็บ + ฟอร์ม) — onClose ไม่ส่งมา = ไม่มีปุ่มปิด
+function LoginBox({ reason, onDone, onClose }) {
   const [tab, setTab] = useState('password');
   const [info, setInfo] = useState('');
   const head = {
-    password: ['เข้าสู่ระบบ', 'เข้าสู่ระบบเพื่อเพิ่ม ย้าย หรือแก้ไขอุปกรณ์'],
+    password: ['เข้าสู่ระบบ', 'เข้าสู่ระบบเพื่อเลือกแอปที่ต้องการใช้งาน'],
     card: ['แตะบัตรพนักงาน', 'แตะบัตรที่เครื่องอ่าน หรือพิมพ์รหัสบัตรแล้วกด Enter'],
     register: ['สมัครบัญชี', 'สมัครเองได้สิทธิ์ User หรือ Common — สิทธิ์ Admin ให้ Admin ปรับให้'],
   }[tab];
   const Ico = TABS.find((t) => t.key === tab).icon;
 
   return (
-    <div className="modal" onClick={onClose}>
-      <div className="modal-box auth-box" onClick={(e) => e.stopPropagation()}>
+    <>
         <div className="auth-head">
           <span className="auth-ico"><Ico size={20} /></span>
           <div>
             <h2>{head[0]}</h2>
             <p>{head[1]}</p>
           </div>
-          <button type="button" className="panel-close" onClick={onClose} title="ปิด">
-            <X />
-          </button>
+          {onClose && (
+            <button type="button" className="panel-close" onClick={onClose} title="ปิด">
+              <X />
+            </button>
+          )}
         </div>
 
         <div className="auth-tabs" role="tablist">
@@ -84,8 +123,7 @@ export function LoginModal({ reason, onDone, onClose }) {
             }}
           />
         )}
-      </div>
-    </div>
+    </>
   );
 }
 

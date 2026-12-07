@@ -1,4 +1,5 @@
-// frontend/src/components/MonitorApp.js
+// frontend/src/components/MonitorApp.js — แอป Monitoring Device (แผนผัง / ตาราง / Dashboard / Monitor ห้อง-ตู้ / Log / ตั้งค่า)
+// เปิดผ่าน route /devices (App.js) — ถึงตรงนี้ได้ = login แล้วเสมอ (RequireLogin)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, X } from 'lucide-react';
 import {
@@ -35,11 +36,9 @@ import { Rail } from './layout/Rail';
 import { SlidePanel } from './layout/SlidePanel';
 import { SettingsPage } from './pages/SettingsPage';
 import { TopBar } from './layout/TopBar';
-import { AuthContext, ChangePasswordModal, LoginModal, UserMenu } from './shared/auth';
+import { AuthContext, ChangePasswordModal, LoginModal, UserMenu, authValue } from './shared/auth';
 import { Viewer } from './map/Viewer';
-import {
-  canEdit as roleCanEdit, clearSession, getSession, isAdmin as roleIsAdmin, onSessionChange, setSession, useSession,
-} from '../utils/auth';
+import { clearSession, getSession, setSession, useSession } from '../utils/auth';
 
 // ดึงสถานะอุปกรณ์ใหม่ทุก ๆ กี่วินาที (backend ping เองตามรอบที่ตั้งใน Settings)
 const POLL_MS = 15000;
@@ -588,6 +587,7 @@ export function MonitorApp() {
 
   // ---------- login / logout ----------
   const onSession = (next) => {
+    if (next.user.userid !== session?.user?.userid) resetEditState();
     setSession(next);
     setLoginOpen(null);
     setPwOpen(false);
@@ -600,35 +600,14 @@ export function MonitorApp() {
     setUndoStack([]); // ประวัติเลิกทำผูกกับคนที่ทำ
   };
 
-  const loggingOut = useRef(false);
+  // logout / session หลุด (401) = ล้าง session แล้ว RequireLogin (App.js) พาไปหน้า login เอง — แอปนี้ถูกถอดออกทั้งก้อน
   const logout = () => {
     logoutApi().catch(() => {}); // แค่ให้ server log ไว้ — token เป็น JWT ล้างฝั่งเครื่องก็พอ
-    loggingOut.current = true;
     clearSession();
-    resetEditState();
-    if (page === 'settings') setPage('map');
-    showToast('ออกจากระบบแล้ว', false);
   };
 
-  // session หายเองขณะ login อยู่ (server ตอบ 401: token หมดอายุ / บัญชีถูกปิด) = ให้ login ใหม่
-  // logout ด้วยปุ่มเรียก clearSession เหมือนกัน → แยกด้วย loggingOut
-  const userRef = useRef(session?.user || null);
-  useEffect(() => onSessionChange((s) => {
-    const had = userRef.current;
-    userRef.current = s?.user || null;
-    if (had && !s && !loggingOut.current) {
-      resetEditState();
-      setLoginOpen({ reason: 'เซสชันหมดอายุหรือบัญชีถูกเปลี่ยนแปลง — กรุณาเข้าสู่ระบบใหม่' });
-    }
-    loggingOut.current = false;
-  }), []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const authInfo = {
-    user: session?.user || null,
-    canEdit: roleCanEdit(session),
-    isAdmin: roleIsAdmin(session),
-    requestLogin: () => setLoginOpen({}),
-  };
+  // requestLogin = หน้าต่างสลับบัญชี (เช่น COMMON ที่จะแก้ไข) — สลับแล้วประวัติเลิกทำต้องล้าง เพราะผูกกับคนที่ทำ
+  const authInfo = authValue(session, () => setLoginOpen({}));
 
   return (
     <AuthContext.Provider value={authInfo}>

@@ -110,7 +110,8 @@ routes/  ──▶  services/  ──▶  db/<ชนิดข้อมูล>.js
 ```
 src/
 ├── index.js                  โหลดฟอนต์ + CSS (tokens → preflight → index.css → monitor.css) แล้ว render
-├── App.js                    BrowserRouter basename={APP_BASE} + หน้าเดียว MonitorApp + ป้าย dev-credit
+├── App.js                    BrowserRouter basename={APP_BASE} · /login → / (HomePage เมนูแอป) → /devices (MonitorApp — รวม Monitor ห้อง / ตู้ ไว้ในแอปเดียว) · RequireLogin กั้นทุกหน้า · ป้าย dev-credit
+├── apps.js                   รายชื่อแอปบนหน้าเมนู (ชื่อ / คำอธิบาย / ไอคอน / path)
 ├── index.css                 body + ป้าย dev-credit
 ├── styles/
 │   ├── tokens.css            ตัวแปรฟอนต์/สี
@@ -138,7 +139,8 @@ src/
 - ข้อมูลไหลทางเดียว: `MonitorApp` โหลดผ่าน `utils/api.js` → ส่ง props ลงไป → ลูกเรียก callback ขึ้นมาเมื่อต้องการแก้
 - ข้อมูลที่ทุกที่ใช้ส่งผ่าน context แทน props: `useCatalog()` (shared/catalog.js), `useAuth()` (shared/auth.js)
 - ซ่อนปุ่มตามสิทธิ์ด้วย `useAuth()` → `canEdit` (USER/ADMIN) / `isAdmin` — backend ตรวจสิทธิ์ซ้ำเสมอ ซ่อนปุ่มอย่างเดียวไม่พอ
-- token หมดอายุ / บัญชีถูกปิดระหว่างใช้งาน: `api.js` ล้าง session → `MonitorApp` ฟัง `onSessionChange` แล้วเปิดหน้าต่าง login พร้อมข้อความ (ไม่ redirect)
+- ต้อง login ก่อนทุกหน้า: token หมดอายุ / บัญชีถูกปิดระหว่างใช้งาน → `api.js` ล้าง session พร้อมเหตุผล → `RequireLogin` (App.js) พาไป `/login` ที่โชว์เหตุผลนั้น
+- backend: `requireApiLogin` (middleware/auth.js) ตอบ 401 ทุก `/api` ที่ไม่มี token ยกเว้น `/auth/*`, `/health` — เส้นสาธารณะใหม่ต้องใส่ใน `PUBLIC_PATHS`
 - ไฟล์อัปโหลดเก็บ URL เป็น `/api/uploads/x` → แสดงผ่าน `resolveUploadUrl()` (shared/catalog.js) ที่ต่อ API_ORIGIN + APP_BASE
 
 ### ตารางรายการ (มาตรฐานทุกตาราง)
@@ -179,6 +181,12 @@ src/
 2. เพิ่มปุ่มใน `layout/Rail.js`
 3. เพิ่มเงื่อนไขแสดงหน้าใน `MonitorApp.js` (ค้นคำว่า `page === 'logs'`)
 
+### เพิ่มแอปใหม่บนหน้าเมนู
+1. สร้าง component ของแอป (ห่อด้วย `<div className="cctv-app">` + `ConfirmProvider` + `AuthContext.Provider value={authValue(session)}` แบบ `pages/HomePage.js`)
+2. เพิ่มรายการใน `frontend/src/apps.js` (key, path, name, desc, icon จาก lucide, color)
+3. เพิ่ม `<Route path="..." element={<RequireLogin>...</RequireLogin>} />` ใน `App.js` — path ต้องตรงกับ apps.js
+4. ถ้าแอปมี API ของตัวเอง: ทำตาม "เพิ่ม API ใหม่" (ต้อง login อยู่แล้วโดยอัตโนมัติ)
+
 ### เพิ่มหมวด Monitor ใหม่ (เช่น "เครื่องจักร")
 ไม่ต้องแก้โค้ด — ADMIN เพิ่มที่ Settings → หมวด Monitor (ชื่อ / ไอคอน / ชนิด / ช่องข้อมูล / สถานะ)
 - ไอคอนใหม่: เพิ่มใน `BOARD_ICONS` (`frontend/src/components/boards/boardUi.js`)
@@ -196,5 +204,5 @@ cd frontend && set CI=true && npm test          # test ของ components/tabl
 cd backend  && npm run dev                      # เปิดได้ ไม่มี error ใน console
 ```
 
-แล้วลองใช้ฟีเจอร์ที่แก้ในหน้าเว็บจริง ทั้งตอนยังไม่ login และ login เป็น COMMON / USER / ADMIN
+แล้วลองใช้ฟีเจอร์ที่แก้ในหน้าเว็บจริง โดย login เป็น COMMON / USER / ADMIN (ไม่ login = เข้าได้แค่หน้า login)
 ทดสอบด้วยข้อมูลแยก: `STORE_FILE=<ไฟล์ชั่วคราว>` + `npm run user:add` (ปิด backend ก่อน) แล้วค่อยเปิด backend · อย่าเขียนทับ `backend/data/store.json` ที่อยู่ใน git
