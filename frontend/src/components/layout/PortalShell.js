@@ -18,7 +18,7 @@ export function PortalShell({ className = '', children }) {
             <div className="portal-brand">
               <div className="brand-logo"><Activity /></div>
               <div className="brand-text">
-                <b>MONITORING DEVICE</b>
+                <b>MECHA PE IOT MONITOR</b>
                 <span>IT • NETWORK MONITOR</span>
               </div>
             </div>
