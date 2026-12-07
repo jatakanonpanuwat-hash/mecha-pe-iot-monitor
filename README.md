@@ -19,7 +19,7 @@ MECHA_PE_IOT_MONITOR/
 │   └── .env.example         ค่าตั้งทั้งหมดพร้อมคำอธิบาย
 ├── frontend/                React (CRA) — homepage /MECHA-PE-IOT-MONITOR
 │   └── src/
-│       ├── index.js, App.js       จุดเริ่ม + router (/login → / เมนูแอป → /devices)
+│       ├── index.js, App.js       จุดเริ่ม + router (/login → / เมนูแอป → /devices, /buff-inspection)
 │       ├── apps.js                รายชื่อแอปบนหน้าเมนู
 │       ├── components/            MonitorApp + layout/ map/ devices/ pages/ settings/ shared/ table/ ui/
 │       ├── utils/api.js           ฟังก์ชันเรียก API ทั้งหมด
@@ -108,7 +108,7 @@ Alias /MECHA-PE-IOT-MONITOR "D:/SCRIPT/WEB/MECHA_PE_IOT_MONITOR/frontend/build"
 
 ## Login และสิทธิ์
 
-ต้อง login ก่อนใช้งานทุกหน้า: เปิดเว็บ → หน้า login → หน้าเมนูแอป (`/`) → กดการ์ดเข้าแอป (`/devices` — มีทั้งอุปกรณ์และ Monitor ห้อง / ตู้)
+ต้อง login ก่อนใช้งานทุกหน้า: เปิดเว็บ → หน้า login → หน้าเมนูแอป (`/`) → กดการ์ดเข้าแอป (`/devices` — อุปกรณ์และ Monitor ห้อง / ตู้ · `/buff-inspection` — Monitoring Buff/Inspection ยังเป็นหน้าว่าง)
 backend ปฏิเสธทุก `/api` ที่ไม่มี token (401) ยกเว้น `/auth/*` และ `/health` · สคริปต์ที่ส่ง `x-admin-secret` ผ่านได้ · ไฟล์ใน `/api/uploads` (รูปแผนผัง) ยังเปิดได้โดยไม่ต้องมี token เพราะ `<img>` แนบ token ไม่ได้
 
 | role | ทำอะไรได้ |

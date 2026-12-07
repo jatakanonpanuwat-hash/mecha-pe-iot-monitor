@@ -1,4 +1,4 @@
-// frontend/src/App.js — router ของแอป: /login → / (เมนูแอป) → แอปย่อย (ตอนนี้มี /devices) + ป้ายผู้พัฒนา · ห้าม import CSS ที่นี่ (อยู่ใน index.js)
+// frontend/src/App.js — router ของแอป: /login → / (เมนูแอป) → แอปย่อย (/devices, /buff-inspection) + ป้ายผู้พัฒนา · ห้าม import CSS ที่นี่ (อยู่ใน index.js)
 //
 // ⚠️ path ของแอปย่อยต้องตรงกับ APPS ใน src/apps.js — เพิ่มแอปใหม่แก้ทั้ง 2 ที่
 // ⚠️ ทุก path ต้องให้ Apache ส่ง index.html (RewriteRule ใน config Apache) ไม่งั้นกด refresh แล้วเจอ 404
@@ -9,6 +9,7 @@ import { APP_BASE } from './utils/config';
 import { setSession, getEndReason, useSession } from './utils/auth';
 import { MonitorApp } from './components/MonitorApp';
 import { HomePage } from './components/pages/HomePage';
+import { BuffInspectionApp } from './components/pages/BuffInspectionApp';
 import { LoginPage } from './components/shared/auth';
 
 // ยังไม่ login (หรือ session หลุดระหว่างใช้) → ไปหน้า login พร้อมจำหน้าที่จะกลับมา
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="/login" element={<LoginRoute />} />
         <Route path="/" element={<RequireLogin><HomePage /></RequireLogin>} />
         <Route path="/devices" element={<RequireLogin><MonitorApp /></RequireLogin>} />
+        <Route path="/buff-inspection" element={<RequireLogin><BuffInspectionApp /></RequireLogin>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <div className="dev-credit" aria-hidden="true">พัฒนาโดย <b>PANUWAT</b></div>

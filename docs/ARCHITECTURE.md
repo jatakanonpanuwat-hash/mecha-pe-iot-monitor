@@ -110,7 +110,7 @@ routes/  ──▶  services/  ──▶  db/<ชนิดข้อมูล>.js
 ```
 src/
 ├── index.js                  โหลดฟอนต์ + CSS (tokens → preflight → index.css → monitor.css) แล้ว render
-├── App.js                    BrowserRouter basename={APP_BASE} · /login → / (HomePage เมนูแอป) → /devices (MonitorApp — รวม Monitor ห้อง / ตู้ ไว้ในแอปเดียว) · RequireLogin กั้นทุกหน้า · ป้าย dev-credit
+├── App.js                    BrowserRouter basename={APP_BASE} · /login → / (HomePage เมนูแอป) → /devices (MonitorApp — รวม Monitor ห้อง / ตู้ ไว้ในแอปเดียว), /buff-inspection (BuffInspectionApp — ยังเป็นหน้าว่าง) · RequireLogin กั้นทุกหน้า · ป้าย dev-credit
 ├── apps.js                   รายชื่อแอปบนหน้าเมนู (ชื่อ / คำอธิบาย / ไอคอน / path)
 ├── index.css                 body + ป้าย dev-credit
 ├── styles/
@@ -182,7 +182,7 @@ src/
 3. เพิ่มเงื่อนไขแสดงหน้าใน `MonitorApp.js` (ค้นคำว่า `page === 'logs'`)
 
 ### เพิ่มแอปใหม่บนหน้าเมนู
-1. สร้าง component ของแอป (ห่อด้วย `<div className="cctv-app">` + `ConfirmProvider` + `AuthContext.Provider value={authValue(session)}` แบบ `pages/HomePage.js`)
+1. สร้าง component ของแอปใน `components/pages/` ห่อด้วย `<PortalShell title="ชื่อแอป">` (`layout/PortalShell.js` — แถบบน + ปุ่มกลับเมนู + เมนูผู้ใช้ + context ให้ครบ) ดูตัวอย่าง `pages/BuffInspectionApp.js`
 2. เพิ่มรายการใน `frontend/src/apps.js` (key, path, name, desc, icon จาก lucide, color)
 3. เพิ่ม `<Route path="..." element={<RequireLogin>...</RequireLogin>} />` ใน `App.js` — path ต้องตรงกับ apps.js
 4. ถ้าแอปมี API ของตัวเอง: ทำตาม "เพิ่ม API ใหม่" (ต้อง login อยู่แล้วโดยอัตโนมัติ)

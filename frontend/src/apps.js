@@ -2,7 +2,7 @@
 //
 // path ต้องตรงกับ <Route> ใน App.js (⚠️ แก้คู่กัน) · icon ใช้ lucide-react เท่านั้น (ห้าม emoji)
 // ทุกคนที่ login แล้วเห็นทุกแอป — สิทธิ์แก้ไขในแต่ละแอปยังตัดสินด้วย role เหมือนเดิม (backend ตรวจซ้ำ)
-import { Activity } from 'lucide-react';
+import { Activity, ScanSearch } from 'lucide-react';
 
 export const APPS = [
   {
@@ -13,5 +13,13 @@ export const APPS = [
     desc: 'แผนผัง สถานะออนไลน์ ตารางอุปกรณ์ IT / Network และ Monitor ห้อง / ตู้',
     icon: Activity,
     color: '#2563eb',
+  },
+  {
+    key: 'buff-inspection',
+    path: '/buff-inspection',
+    name: 'Monitoring Buff/Inspection',
+    desc: 'ติดตามงาน Buff และ Inspection (อยู่ระหว่างพัฒนา)',
+    icon: ScanSearch,
+    color: '#d97706',
   },
 ];
