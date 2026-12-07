@@ -10,7 +10,7 @@ import { ConfirmProvider } from '../ui/confirm';
 import { BottomBar } from './BottomBar';
 import { TopBar } from './TopBar';
 
-export function AppLayout({ subtitle, items, page, onPage, connected, bottom, children }) {
+export function AppLayout({ title, subtitle, icon, color, items, page, onPage, connected, bottom, children }) {
   const session = useSession();
   const auth = authValue(session);
   const account = useAccountMenu();
@@ -19,7 +19,7 @@ export function AppLayout({ subtitle, items, page, onPage, connected, bottom, ch
     <AuthContext.Provider value={auth}>
       <div className="cctv-app">
         <ConfirmProvider>
-          <TopBar subtitle={subtitle} userMenu={account.menu} />
+          <TopBar title={title} subtitle={subtitle} icon={icon} color={color} userMenu={account.menu} />
           <nav className="rail">
             {items.filter((it) => !it.adminOnly || auth.isAdmin).map((it) => (
               <button

@@ -19,7 +19,16 @@ export function BuffInspectionApp() {
   const current = ITEMS.find((it) => it.key === page) || ITEMS[0];
 
   return (
-    <AppLayout subtitle="BUFF / INSPECTION" items={ITEMS} page={page} onPage={setPage}>
+    // ⚠️ ชื่อ / ไอคอน / สี ให้ตรงกับการ์ดใน src/apps.js
+    <AppLayout
+      title="MONITORING Buff / Inspection"
+      subtitle=""
+      icon={ScanSearch}
+      color="#d97706"
+      items={ITEMS}
+      page={page}
+      onPage={setPage}
+    >
       <div className="app-placeholder">
         <span className="app-card-ico" style={{ '--c': '#d97706' }}><ScanSearch size={30} /></span>
         <h1>{current.title}</h1>

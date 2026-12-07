@@ -2,8 +2,11 @@
 import { Link } from 'react-router-dom';
 import { Activity, LayoutGrid, Search } from 'lucide-react';
 
-// subtitle = ชื่อแอปใต้แบรนด์ · ไม่ส่ง onSearch = ไม่มีช่องค้นหา (แอปที่ยังไม่มีอะไรให้ค้น)
-export function TopBar({ search, onSearch, mapName, userMenu, subtitle = 'IT • NETWORK MONITOR' }) {
+// title / subtitle / icon = แบรนด์ของแต่ละแอป (ค่าตั้งต้นเป็นของ Monitoring Device) · subtitle="" = ไม่มีบรรทัดรอง · ไม่ส่ง onSearch = ไม่มีช่องค้นหา
+export function TopBar({
+  search, onSearch, mapName, userMenu,
+  title = 'MONITORING DEVICE', subtitle = 'IT • NETWORK MONITOR', icon: Icon = Activity, color,
+}) {
   return (
     <header className="topbar">
       <div className="topbar-main">
@@ -11,12 +14,13 @@ export function TopBar({ search, onSearch, mapName, userMenu, subtitle = 'IT •
           <LayoutGrid size={18} />
         </Link>
         <div className="brand">
-          <div className="brand-logo">
-            <Activity />
+          {/* color = สีโลโก้ของแอป (ไม่ส่ง = ฟ้าตามธีม) */}
+          <div className="brand-logo" style={color ? { background: color, boxShadow: 'none' } : undefined}>
+            <Icon />
           </div>
           <div className="brand-text">
-            <b>MONITORING DEVICE</b>
-            <span>{subtitle}</span>
+            <b>{title}</b>
+            {subtitle && <span>{subtitle}</span>}
           </div>
         </div>
 
