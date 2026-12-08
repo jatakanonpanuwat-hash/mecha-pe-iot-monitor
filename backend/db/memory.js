@@ -18,6 +18,7 @@ const mem = {
   boardCategories: [],  // เมนู Monitor: หมวด / สิ่งที่เฝ้า / แถวลูก (ดู db/monitorBoards.js)
   boardSpots: [],
   boardItems: [],
+  sortSeats: [],        // ที่นั่งพนักงาน Dashboard การ Sort (ดู db/sortSeats.js)
   historyIndex: new Map(), // `${device_id}|${hour}` -> แถวใน checkHistory (ไม่บันทึกลงไฟล์ สร้างใหม่ตอนโหลด)
 };
 
@@ -28,7 +29,8 @@ function storeSnapshot() {
   return JSON.stringify({
     devices: mem.devices, maps: mem.maps, logs: mem.logs, settings: mem.settings,
     users: mem.users, users_legacy: mem.usersLegacy, device_snapshots: mem.deviceSnapshots, check_history: mem.checkHistory,
-    board_categories: mem.boardCategories, board_spots: mem.boardSpots, board_items: mem.boardItems
+    board_categories: mem.boardCategories, board_spots: mem.boardSpots, board_items: mem.boardItems,
+    sort_seats: mem.sortSeats
   });
 }
 
@@ -48,6 +50,7 @@ function loadStore() {
     mem.boardCategories.push(...(data.board_categories || []));
     mem.boardSpots.push(...(data.board_spots || []));
     mem.boardItems.push(...(data.board_items || []));
+    mem.sortSeats.push(...(data.sort_seats || []));
     for (const r of mem.checkHistory) mem.historyIndex.set(`${r.device_id}|${r.hour}`, r);
     lastSaved = storeSnapshot();
     console.log(`[store] โหลดข้อมูลจาก ${STORE_FILE}: อุปกรณ์ ${mem.devices.length}, แผนผัง ${mem.maps.length}, ประวัติ ${mem.logs.length}`);

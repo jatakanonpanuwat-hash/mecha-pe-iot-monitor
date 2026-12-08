@@ -2022,9 +2022,6 @@
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   height: 60px; padding: 0 24px; background: #fff; border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
-.cctv-app .app-placeholder { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 32px 16px; text-align: center; }
-.cctv-app .app-placeholder h1 { margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; }
-.cctv-app .app-placeholder .home-sub { margin: 0; }
 .cctv-app .home-main { max-width: 1080px; margin: 0 auto; padding: 36px 24px 64px; }
 .cctv-app .home-main h1 { margin: 0; font-size: 20px; font-weight: 700; color: #0f172a; }
 .cctv-app .home-sub { margin: 4px 0 24px; font-size: 13px; color: #64748b; }
@@ -2560,3 +2557,65 @@
 .cctv-app .board-actions { justify-content: flex-start; }
 .cctv-app .board-actions .btn { flex: 0 0 auto; min-width: 110px; }
 .cctv-app .board-modal p.hint + .btn-row { margin-top: 10px; }
+
+/* ---------- แอป Buff / Inspection: Dashboard การ Sort (components/sort/) ---------- */
+.cctv-app .sort-page { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; overflow: auto; }
+.cctv-app .sort-page > .notice { display: flex; align-items: center; gap: 6px; margin: 0; }
+.cctv-app .sort-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.cctv-app .sort-kpis .kpi-card { min-height: 52px; }
+.cctv-app .sort-kpi-text { font-family: inherit; font-size: 13px; }
+.cctv-app .sort-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(380px, 1fr); gap: 12px; }
+.cctv-app .sort-map-card, .cctv-app .sort-list-card { display: flex; flex-direction: column; min-height: 0; gap: 8px; }
+.cctv-app .sort-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cctv-app .sort-map-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.cctv-app .sort-tab {
+  padding: 4px 10px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 12px; color: #475569; cursor: pointer;
+}
+.cctv-app .sort-tab small { color: #94a3b8; margin-left: 2px; }
+.cctv-app .sort-tab.add { display: inline-flex; align-items: center; gap: 3px; border-style: dashed; color: #c2410c; }
+.cctv-app .sort-tab.active { background: #fff7ed; border-color: #fdba74; color: #c2410c; font-weight: 700; }
+.cctv-app .sort-table-wrap { max-height: none; flex: 1; }
+.cctv-app .sort-list-card tr.selected > td { background: #fff7ed; }
+.cctv-app .sort-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cctv-app .sort-side .form-group { margin-top: 10px; }
+.cctv-app .sort-form-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.cctv-app .sort-form-actions .spacer { flex: 1; }
+@media (max-width: 1100px) {
+  .cctv-app .sort-split { grid-template-columns: 1fr; }
+  .cctv-app .sort-map-card .seat-map-box { min-height: 70vh; }
+}
+
+/* แผนผัง + หมุดที่นั่ง — ตำแหน่งเป็น % ของรูป (.seat-map มีขนาดเท่ารูปพอดี) */
+.cctv-app .seat-map-box { position: relative; flex: 1; min-height: 0; border-radius: 10px; background: #eef2f7; overflow: hidden; }
+.cctv-app .seat-map-scroll { position: absolute; inset: 0; display: flex; overflow: auto; }
+.cctv-app .seat-map { position: relative; width: 100%; height: max-content; margin: auto; flex: none; user-select: none; background: #fff; }
+.cctv-app .seat-map-zoom {
+  position: absolute; top: 8px; right: 8px; z-index: 4; width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: 7px; border: 1px solid #e2e8f0; background: #fff; color: #475569; cursor: pointer; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+}
+.cctv-app .seat-map-zoom:hover { color: #c2410c; border-color: #fdba74; }
+.cctv-app .seat-map.editable { cursor: crosshair; }
+.cctv-app .seat-map img { display: block; width: 100%; height: auto; pointer-events: none; }
+.cctv-app .seat-map-empty { flex: 1; display: grid; place-items: center; padding: 32px 16px; text-align: center; }
+.cctv-app .seat-pin {
+  --c: #16a34a;
+  position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center;
+  min-width: 42px; padding: 3px 6px; border-radius: 8px; border: 2px solid var(--c); background: #fff; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2); line-height: 1.15; touch-action: none; z-index: 1;
+}
+.cctv-app .seat-pin .seat-label { font-size: 10px; font-weight: 700; color: #475569; }
+.cctv-app .seat-pin .seat-qty { font-size: 12px; font-weight: 700; color: var(--c); font-family: 'JetBrains Mono', monospace; white-space: nowrap; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.cctv-app .seat-map.editable .seat-pin { cursor: grab; }
+.cctv-app .seat-map.editable .seat-pin .seat-qty { font-family: inherit; font-size: 10px; font-weight: 600; }
+.cctv-app .seat-pin.dragging { cursor: grabbing; z-index: 3; opacity: 0.85; }
+.cctv-app .seat-pin.selected { z-index: 2; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent), 0 4px 12px rgba(15, 23, 42, 0.3); }
+.cctv-app .seat-pin.idle { --c: #f59e0b; }
+.cctv-app .seat-pin.empty { --c: #94a3b8; border-style: dashed; }
+.cctv-app .seat-pin.pending { --c: #2563eb; border-style: dashed; pointer-events: none; }
+.cctv-app .seat-legend { display: flex; gap: 12px; font-size: 11px; color: #64748b; flex-wrap: wrap; }
+.cctv-app .seat-legend span, .cctv-app .seat-state { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.cctv-app .seat-dot { width: 9px; height: 9px; border-radius: 50%; background: #16a34a; display: inline-block; }
+.cctv-app .seat-dot.idle { background: #f59e0b; }
+.cctv-app .seat-dot.empty { background: #cbd5e1; }
+.cctv-app .seat-state.idle { color: #b45309; }
+.cctv-app .seat-state.empty { color: #94a3b8; }

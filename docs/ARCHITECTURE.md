@@ -37,7 +37,9 @@ backend/
 │   ├── telegram.js       แจ้งเตือน Telegram (รวมทั้งรอบเป็นข้อความเดียว)
 │   ├── xlsx-sync.js      นำเข้ากล้องจาก Excel + เฝ้าไฟล์ซิงก์อัตโนมัติ
 │   ├── xlsx-template.js  สร้างเทมเพลต Excel กรอกข้อมูลกล้อง (คอลัมน์ต้องตรงกับ toDevice ใน utils/xlsx.js)
-│   └── network.js        สถานะเน็ต / WiFi / IP ของ server (แถบล่างของเว็บ)
+│   ├── network.js        สถานะเน็ต / WiFi / IP ของ server (แถบล่างของเว็บ)
+│   ├── sort.js           pure: กะทำงาน (currentShift) + ตรวจข้อมูลที่นั่ง (cleanSeat)
+│   └── sortSync.js       ดึงยอด Sort ของกะจากต้นทาง (SORT_SOURCE: mock / as400 / off) ตามรอบ เก็บใน RAM
 ├── db/
 │   ├── pool.js           mysql2 pool (สร้างตอนใช้ครั้งแรก, timezone +07:00) + query() / bulkInsert()
 │   ├── memory.js         โหมดไม่มี DB: ข้อมูลใน RAM + บันทึกลง data/store.json ทุก 3 วิ
@@ -52,7 +54,8 @@ backend/
 │   ├── catalog.js        รายการ ประเภท / สถานะ / โซน
 │   ├── settings.js       ค่าตั้งระบบ (key/value) + ค่าเริ่มต้น
 │   ├── tutorials.js      รายการคู่มือ (เก็บเป็น JSON ในค่าตั้ง TUTORIALS — ไม่มีตาราง)
-│   └── monitorBoards.js  เมนู Monitor: monitor_categories / monitor_spots / monitor_items (fields / states / data เป็น JSON ใน LONGTEXT)
+│   ├── monitorBoards.js  เมนู Monitor: monitor_categories / monitor_spots / monitor_items (fields / states / data เป็น JSON ใน LONGTEXT)
+│   └── sortSeats.js      ที่นั่งพนักงานของ Dashboard การ Sort (ตาราง sort_seats) — ยอด Sort ไม่มีตาราง อยู่ใน RAM ของ services/sortSync.js
 ├── routes/               HTTP API — express.Router() ต่อกลุ่ม mount ที่ `${APP_BASE}/api/<กลุ่ม>`
 │   ├── auth.js           /auth/login, /auth/login-card, /auth/register, /auth/me, /auth/password, /auth/logout
 │   ├── users.js          /users (ADMIN ทั้งไฟล์)
@@ -63,6 +66,7 @@ backend/
 │   ├── maps.js           /maps/**
 │   ├── tutorials.js      /tutorials/** (ไฟล์อยู่ใน uploads/tutorial-*)
 │   ├── monitorBoards.js  /boards/** — เมนู Monitor (คนละเรื่องกับ /monitor ที่เป็นวงตรวจ ping)
+│   ├── sort.js           /sort/** — Dashboard การ Sort ของแอป Buff / Inspection
 │   ├── system.js         /health, /network, /admin/check      ┐ 3 ไฟล์นี้ mount ที่ `${APP_BASE}/api` ตรง ๆ
 │   ├── logs.js           /logs/**, /stats/events               │ เพราะมีหลาย prefix
 │   └── settings.js       /settings, /telegram/**               ┘
@@ -129,6 +133,7 @@ src/
     ├── map/                  แผนผัง: Viewer, PlacePanel, DirectionDial, ExportMapDialog + exportMapImage + exportLayout
     ├── devices/              ฟอร์มและหน้าต่างอุปกรณ์: DeviceModal, AddDeviceModal, DeviceHistory (กราฟ), ExportCsvDialog + ช่องกรอกร่วม
     ├── pages/                หน้าเต็มจอ: Dashboard, ตารางอุปกรณ์, Monitor (BoardsPage — ห้อง/ตู้), Log, Tutorial (คู่มือ), Settings
+    ├── sort/                 แอป Buff / Inspection: SeatMap (แผนผัง + หมุดที่นั่ง ลากได้), SortDashboard, SortSettings (เวลากะ + วางที่นั่ง)
     ├── boards/               เมนู Monitor: SpotModal (รายละเอียด / แก้ / ของในตู้), boardUi (ไอคอนหมวด, ป้ายสถานะ)
     ├── settings/             ส่วนย่อยของหน้า Settings: จัดการรายการ, Excel, ผู้ใช้งาน (Users.js), หมวด Monitor (BoardCategories.js), Telegram, Ping ทั้งหมด
     ├── shared/               ใช้หลายที่: auth (login 3 แท็บ / เมนูผู้ใช้ / context สิทธิ์), catalog (ไอคอน/สี/ป้ายสถานะ), ExportButton, ColumnChart
@@ -186,6 +191,11 @@ src/
 2. เพิ่มรายการใน `frontend/src/apps.js` (key, path, name, desc, icon จาก lucide, color)
 3. เพิ่ม `<Route path="..." element={<RequireLogin>...</RequireLogin>} />` ใน `App.js` — path ต้องตรงกับ apps.js
 4. ถ้าแอปมี API ของตัวเอง: ทำตาม "เพิ่ม API ใหม่" (ต้อง login อยู่แล้วโดยอัตโนมัติ)
+
+### ต่อยอด Sort จาก AS400 (ยังไม่ได้ทำ)
+1. ค่าเชื่อมต่อ (host / user / password / library) ใส่ใน `backend/config/env.js` + `.env.example` — ห้ามใส่ในค่าตั้งที่หน้าเว็บอ่านได้
+2. เขียน `fetchFromAs400(shift)` ใน `backend/services/sortSync.js` ให้คืน `[{ staff_code, staff_name?, qty, last_at }]` เป็นยอดรวมช่วง `shift.start` - `shift.end`
+3. ตั้ง `SORT_SOURCE=as400` ใน `.env` ของเครื่อง server — หน้าเว็บไม่ต้องแก้
 
 ### เพิ่มหมวด Monitor ใหม่ (เช่น "เครื่องจักร")
 ไม่ต้องแก้โค้ด — ADMIN เพิ่มที่ Settings → หมวด Monitor (ชื่อ / ไอคอน / ชนิด / ช่องข้อมูล / สถานะ)

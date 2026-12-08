@@ -63,6 +63,12 @@ const env = {
   // ไฟล์ Excel ประจำโปรเจกต์ (ซิงก์อัตโนมัติ / ปุ่ม "ใช้ไฟล์ในโปรเจกต์") — XLSX_WATCH=off ปิดการเฝ้าไฟล์
   XLSX_FILE: path.resolve(BACKEND_DIR, process.env.XLSX_FILE || 'data/CCTV-MECHA-PART.xlsx'),
   XLSX_WATCH: process.env.XLSX_WATCH !== 'off',
+
+  // ต้นทางยอด Sort ของ Dashboard Buff / Inspection (services/sortSync.js): mock | as400 | off
+  // ไม่ตั้ง: โหมดไฟล์ = mock (ดูหน้าตาตอนพัฒนา) · โหมด DB = off (กันข้อมูลตัวอย่างขึ้นจอจริง)
+  SORT_SOURCE: ['mock', 'as400', 'off'].includes(process.env.SORT_SOURCE)
+    ? process.env.SORT_SOURCE
+    : (USE_DB ? 'off' : 'mock'),
 };
 
 module.exports = env;

@@ -207,7 +207,19 @@ IP ของ mock ตั้งใจให้ได้สถานะต่า�
 | POST | `/boards/spots/:id/items` | editor | เพิ่มของ `{ code, name, qty, unit, remark }` | monitorBoards |
 | PUT | `/boards/items/:id` | editor | แก้ของ | monitorBoards |
 | DELETE | `/boards/items/:id` | editor | ลบของ | monitorBoards |
+| GET | `/sort/board` | | Dashboard การ Sort (แอป Buff / Inspection): `{ shift, seats, counts, sync }` — ยอดของกะปัจจุบันจาก cache ที่ backend ดึงจาก AS400 ตามรอบ | sort |
+| POST | `/sort/seats` | admin | เพิ่มที่นั่ง `{ label, map_id, x_percent, y_percent, staff_code, staff_name, remark }` — ชื่อซ้ำในแผนผัง / รหัสพนักงานซ้ำ = 409 | sort |
+| PUT | `/sort/seats/:id` | admin | แก้ / ลากย้ายที่นั่ง (ส่งเฉพาะที่จะแก้) — ย้ายอย่างเดียวไม่ลง Log | sort |
+| DELETE | `/sort/seats/:id` | admin | ลบที่นั่ง | sort |
 | GET | `/uploads/<ไฟล์>` | | ไฟล์ที่อัปโหลด (รูปแผนผัง / ไอคอน / คู่มือ) — Express เสิร์ฟ static พร้อม `nosniff` + CSP sandbox | index.js |
+
+## Dashboard การ Sort (แอป Buff / Inspection)
+
+- ซ้าย: แผนผัง + หมุดที่นั่งพนักงาน (สีเขียว = กำลัง Sort, ส้ม = ไม่มียอดเพิ่มเกิน `SORT_IDLE_MIN` นาที, เทาเส้นประ = ที่นั่งว่าง) · ขวา: ยอด Sort รายคนของกะนี้ (มาตรฐานตาราง + Excel)
+- ยอดรีเซ็ตตามกะ: ตั้งเวลาเริ่มกะเช้า / กะดึกที่เมนู Set (ADMIN) — กะดึกจบเมื่อกะเช้าวันถัดไปเริ่ม · ไม่มีเป้าต่อคน
+- ที่นั่ง (ADMIN, เมนู Set): คลิกบนแผนผังเพื่อเพิ่ม · ลากเพื่อย้าย · ผูกรหัสพนักงาน (ต้องตรงกับรหัสใน AS400) — ใช้รูปแผนผังชุดเดียวกับแอป Monitoring Device
+- ต้นทางยอด (`SORT_SOURCE` ใน `.env`): `mock` = ข้อมูลตัวอย่าง (ค่าเริ่มต้นโหมดไฟล์) · `off` = ไม่ดึง (ค่าเริ่มต้นโหมด DB) · `as400` = **ยังไม่ได้ทำ** รอรายละเอียดจากทีม AS400 แล้วเขียนใน `fetchFromAs400` (`backend/services/sortSync.js`)
+- backend ดึงยอดทุก `SORT_SYNC_SEC` วินาทีเก็บไว้ใน RAM — หน้าเว็บไม่ยิง AS400 ตรง, AS400 ล่ม = จอยังเห็นยอดล่าสุดพร้อมแจ้งเตือน
 
 ## เมนู Monitor (ห้อง / ตู้ / หมวดอื่น)
 

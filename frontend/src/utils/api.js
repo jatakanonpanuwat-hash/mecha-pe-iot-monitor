@@ -326,3 +326,9 @@ export const searchBoardItems = (q) => request(`/boards/items/search?q=${enc(q)}
 export const createBoardItem = (spotId, data) => request(`/boards/spots/${enc(spotId)}/items`, sendJson('POST', data));
 export const updateBoardItem = (id, data) => request(`/boards/items/${enc(id)}`, sendJson('PUT', data));
 export const deleteBoardItem = (id) => request(`/boards/items/${enc(id)}`, { method: 'DELETE' });
+
+// ---------- แอป Buff / Inspection: Dashboard การ Sort — backend/routes/sort.js ----------
+export const getSortBoard = () => request('/sort/board'); // { shift, seats, counts, sync }
+export const createSortSeat = (data) => request('/sort/seats', sendJson('POST', data));
+export const updateSortSeat = (id, data) => request(`/sort/seats/${enc(id)}`, sendJson('PUT', data));
+export const deleteSortSeat = (id) => request(`/sort/seats/${enc(id)}`, { method: 'DELETE' });

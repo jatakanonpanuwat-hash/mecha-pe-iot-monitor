@@ -109,6 +109,27 @@ async function initSchema() {
   await migrateFromCctv();
   await initUsersTable();
   await initBoardTables();
+  await initSortTables();
+}
+
+// Dashboard การ Sort (แอป Buff / Inspection) — ดู db/sortSeats.js · ยอด Sort อยู่ใน RAM ไม่มีตาราง (services/sortSync.js)
+async function initSortTables() {
+  await query(`
+    CREATE TABLE IF NOT EXISTS sort_seats (
+      id            VARCHAR(36)  NOT NULL PRIMARY KEY,
+      map_id        VARCHAR(100) NOT NULL,
+      label         VARCHAR(50)  NOT NULL,
+      x_percent     DECIMAL(6,3) NOT NULL,
+      y_percent     DECIMAL(6,3) NOT NULL,
+      staff_code    VARCHAR(30),
+      staff_name    VARCHAR(100),
+      remark        VARCHAR(200),
+      created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      updated_by    VARCHAR(200),
+      INDEX idx_sort_seat_map (map_id)
+    )
+  `);
 }
 
 // เมนู Monitor (ห้อง / ตู้ / หมวดอื่น) — ดู db/monitorBoards.js และ services/boards.js
