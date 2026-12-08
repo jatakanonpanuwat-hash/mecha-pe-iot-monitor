@@ -18,6 +18,7 @@ import './styles/tokens.css';
 import './styles/preflight.css';
 import './index.css';
 import './styles/monitor.css';
+import './styles/theme-amber.css'; // ธีมส้มของแอป Buff / Inspection — สร้างจาก monitor.css ด้วย scripts/gen-theme.js
 
 import App from './App';
 

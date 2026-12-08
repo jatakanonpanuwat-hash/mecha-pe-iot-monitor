@@ -1,6 +1,7 @@
 // frontend/src/components/layout/AppLayout.js — โครงแอปแบบเดียวกับ Monitoring Device: แถบบน (TopBar) + เมนูไอคอนซ้าย + พื้นที่หลัก + แถบล่าง (BottomBar)
 //
 // ใช้กับแอปย่อยที่ไม่ใช่ MonitorApp (MonitorApp มี Rail ของตัวเองเพราะปุ่ม Map ผูกกับแผงข้าง)
+// theme = ชื่อธีมสี (class .theme-<ชื่อ> จาก styles/theme-<ชื่อ>.css — สร้างด้วย scripts/gen-theme.js) · ไม่ส่ง = น้ำเงินแบบ Monitoring Device
 // items = [{ key, icon, label, title, adminOnly }] — adminOnly ซ่อนปุ่มอย่างเดียว หน้า/ API ต้องเช็คสิทธิ์เองด้วย
 // ให้ context ครบ: AuthContext (useAuth) + ConfirmProvider (confirmDialog) — ลูกใช้ได้เลย
 import cn from 'clsx';
@@ -10,14 +11,14 @@ import { ConfirmProvider } from '../ui/confirm';
 import { BottomBar } from './BottomBar';
 import { TopBar } from './TopBar';
 
-export function AppLayout({ title, subtitle, icon, color, items, page, onPage, connected, bottom, children }) {
+export function AppLayout({ title, subtitle, icon, color, theme, items, page, onPage, connected, bottom, children }) {
   const session = useSession();
   const auth = authValue(session);
   const account = useAccountMenu();
 
   return (
     <AuthContext.Provider value={auth}>
-      <div className="cctv-app">
+      <div className={cn('cctv-app', theme && `theme-${theme}`)}>
         <ConfirmProvider>
           <TopBar title={title} subtitle={subtitle} icon={icon} color={color} userMenu={account.menu} />
           <nav className="rail">

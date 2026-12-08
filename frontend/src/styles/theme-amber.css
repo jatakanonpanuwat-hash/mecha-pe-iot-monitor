@@ -1,0 +1,155 @@
+/* frontend/src/styles/theme-amber.css — ธีมสี amber ของแอปย่อย (class .cctv-app.theme-amber) */
+/* ⚠️ ไฟล์นี้สร้างอัตโนมัติจาก monitor.css ด้วย `node scripts/gen-theme.js` — ห้ามแก้ด้วยมือ */
+.cctv-app.theme-amber { --accent: #d97706; }
+.cctv-app.theme-amber .brand-logo { background: linear-gradient(135deg, #d97706, #b45309); box-shadow: 0 2px 8px rgba(217, 119, 6, 0.3); }
+.cctv-app.theme-amber .kpi-card.mecha2 .kpi-sub { color: #d97706; background: #fffbeb; border-color: #fef3c7; }
+.cctv-app.theme-amber .global-search input:focus { border-color: #d97706; box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.1); }
+.cctv-app.theme-amber .map-name-pill { color: #92400e; background: #fffbeb; border: 1px solid #fef3c7; }
+.cctv-app.theme-amber .icon-btn.edit-primary.active { background: #d97706; border-color: #d97706; }
+.cctv-app.theme-amber .rail-btn.active { background: #fffbeb; color: #d97706; }
+.cctv-app.theme-amber .rail-btn.active::before { background: #d97706; }
+.cctv-app.theme-amber .panel-header h3::before { background: #d97706; }
+.cctv-app.theme-amber .filters input:focus, .cctv-app.theme-amber .filters select:focus { border-color: #d97706; box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.1); }
+.cctv-app.theme-amber .map-edit-row input { border: 1px solid #d97706; }
+.cctv-app.theme-amber .cam-row.selected { background: #fffbeb; }
+.cctv-app.theme-amber .map-item.active { background: #fffbeb; border-color: #d97706; color: #92400e; }
+.cctv-app.theme-amber .map-item input { border: 1px solid #d97706; }
+.cctv-app.theme-amber .map-item.active .map-floor { background: #fef3c7; color: #b45309; }
+.cctv-app.theme-amber .form-group input:focus, .cctv-app.theme-amber .form-group select:focus { border-color: #d97706; box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.1); }
+.cctv-app.theme-amber .btn-green { background: #d97706; }
+.cctv-app.theme-amber .place-banner button { background: #d97706; }
+.cctv-app.theme-amber .confirm-ico { background: #fffbeb; color: #d97706; }
+.cctv-app.theme-amber .confirm-actions .btn-green:hover { background: #b45309; }
+.cctv-app.theme-amber .confirm-actions .btn:focus-visible { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.3); }
+.cctv-app.theme-amber .kpi-card.active { outline: 2px solid #d97706; }
+.cctv-app.theme-amber .catalog-tabs button.active { color: #d97706; border-bottom-color: #d97706; }
+.cctv-app.theme-amber .catalog-icon-btn { background: var(--c, #d97706); }
+.cctv-app.theme-amber .catalog-icon-btn:hover, .cctv-app.theme-amber .catalog-icon-btn.active { outline: 2px solid #d97706; }
+.cctv-app.theme-amber .icon-grid button:hover { border-color: #fcd34d; color: #d97706; }
+.cctv-app.theme-amber .icon-grid button.active { border-color: #d97706; background: #fffbeb; color: #d97706; }
+.cctv-app.theme-amber .ip-year-badge { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.cctv-app.theme-amber .ip-newyear { background: #fffbeb; border: 1px solid #fde68a; }
+.cctv-app.theme-amber .ip-chip:hover { border-color: #fcd34d; }
+.cctv-app.theme-amber .ip-chip.active { background: #d97706; border-color: #d97706; }
+.cctv-app.theme-amber .ip-chip.active .range { color: #fef3c7; }
+.cctv-app.theme-amber .ip-views button.active { background: #d97706; }
+.cctv-app.theme-amber .ip-last b { color: #b45309; }
+.cctv-app.theme-amber .nvr-icon { background: #fffbeb; color: #d97706; border: 1px solid #fef3c7; }
+.cctv-app.theme-amber .nvr-badge { background: #fffbeb; color: #d97706; border: 1px solid #fef3c7; }
+.cctv-app.theme-amber .nvr-row.open td { background: #fffbeb; }
+.cctv-app.theme-amber .upd-dot { background: #d97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15); }
+.cctv-app.theme-amber .ip-pill:hover { background: #fffbeb; color: #b45309; }
+.cctv-app.theme-amber .ip-pill:hover .cp { color: #d97706; }
+.cctv-app.theme-amber .btn-add-upd.has { color: #d97706; border-color: #fde68a; background: #fffbeb; }
+.cctv-app.theme-amber .btn-add-upd:hover { background: #d97706; border-color: #d97706; box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25); }
+.cctv-app.theme-amber .latest-box { border-left: 3px solid #d97706; }
+.cctv-app.theme-amber .latest-icon { background: #fffbeb; color: #d97706; border: 1px solid #fef3c7; }
+.cctv-app.theme-amber .latest-type { background: #fef3c7; color: #b45309; }
+.cctv-app.theme-amber .btn-mini.primary { background: #d97706; border-color: #d97706; }
+.cctv-app.theme-amber .btn-mini.primary:hover { background: #b45309; }
+.cctv-app.theme-amber .nvr-list .nvr-group td { box-shadow: inset 3px 0 0 #d97706; }
+.cctv-app.theme-amber .link-btn { color: #d97706; }
+.cctv-app.theme-amber .dash-bar-fill { background: #d97706; }
+.cctv-app.theme-amber .settings-nav-item.active { background: #fffbeb; color: #b45309; box-shadow: inset 3px 0 0 #d97706; }
+.cctv-app.theme-amber .settings-nav-item.active small { color: #fbbf24; }
+.cctv-app.theme-amber .settings-content-head svg { color: #d97706; }
+.cctv-app.theme-amber .settings-notice { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+@media (max-width: 860px) {
+  .cctv-app.theme-amber .settings-nav-item.active { box-shadow: inset 0 -3px 0 #d97706; }
+}
+.cctv-app.theme-amber .dash-seg button.active { background: #fffbeb; color: #b45309; }
+.cctv-app.theme-amber .dash-bar-row.clickable:hover .dash-bar-label { color: #d97706; }
+.cctv-app.theme-amber .col-slot.hover { background: rgba(217, 119, 6, 0.06); }
+.cctv-app.theme-amber .panel-current { color: #d97706; }
+.cctv-app.theme-amber .map-item.active .map-count { background: #fef3c7; color: #b45309; }
+.cctv-app.theme-amber .map-add:hover { border-color: #d97706; color: #d97706; }
+.cctv-app.theme-amber .map-tool.primary { background: #d97706; }
+.cctv-app.theme-amber .map-tool.primary:hover { background: #b45309; }
+.cctv-app.theme-amber .map-tool-state { color: #b45309; }
+.cctv-app.theme-amber .place-pin::after { background: #d97706; box-shadow: 0 0 0 1px #d97706, 0 2px 6px rgba(15, 23, 42, .35); }
+.cctv-app.theme-amber .place-pin-pulse { border: 2px dashed #d97706; background: rgba(217, 119, 6, .10); }
+.cctv-app.theme-amber .place-pin-badge { background: #d97706; }
+.cctv-app.theme-amber .place-pos { color: #fcd34d; }
+.cctv-app.theme-amber .dir-dial-svg:focus-visible { box-shadow: 0 0 0 3px rgba(217, 119, 6, .35); }
+.cctv-app.theme-amber .dir-wedge { fill: rgba(217, 119, 6, .18); stroke: #d97706; }
+.cctv-app.theme-amber .dir-arm { stroke: #d97706; }
+.cctv-app.theme-amber .dir-center { fill: #d97706; }
+.cctv-app.theme-amber .dir-knob { stroke: #d97706; }
+.cctv-app.theme-amber .dir-presets button:hover { border-color: #d97706; color: #d97706; }
+.cctv-app.theme-amber .dir-presets button.active { background: #d97706; border-color: #d97706; }
+.cctv-app.theme-amber .dir-fov input[type='range'] { accent-color: #d97706; }
+.cctv-app.theme-amber .cam-rotate-arm { background: repeating-linear-gradient(to bottom, #d97706 0 4px, transparent 4px 7px); }
+.cctv-app.theme-amber .cam-rotate-handle { background: #d97706; box-shadow: 0 0 0 1px #d97706, 0 2px 8px rgba(15, 23, 42, .35); }
+.cctv-app.theme-amber .cam-rotate.unset .cam-rotate-handle { border-color: #d97706; }
+.cctv-app.theme-amber .pp-head-ico { background: #fffbeb; color: #d97706; }
+.cctv-app.theme-amber .pp-head-text em { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.cctv-app.theme-amber .pp-pos.ok { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+.cctv-app.theme-amber .pp-pos.ok svg { color: #d97706; }
+.cctv-app.theme-amber .pp-pos.ok .pp-pos-state { background: #d97706; }
+.cctv-app.theme-amber .pp-foot-btns .btn-green:hover:not(:disabled) { background: #b45309; }
+.cctv-app.theme-amber .place-pin-fov .cam-fov-wedge { fill: rgba(217, 119, 6, .16); stroke: #d97706; }
+.cctv-app.theme-amber .place-notice { border: 1px dashed #fcd34d; background: #fffbeb; color: #92400e; }
+.cctv-app.theme-amber .place-notice svg { color: #d97706; }
+.cctv-app.theme-amber .unplaced-toggle { color: #b45309; border-color: #fde68a; }
+.cctv-app.theme-amber .unplaced-toggle:hover { background: #fffbeb; }
+.cctv-app.theme-amber .unplaced-toggle.active { background: #d97706; border-color: #d97706; }
+.cctv-app.theme-amber .row-place-btn { border: 1px dashed #fcd34d; background: #fffbeb; color: #b45309; }
+.cctv-app.theme-amber .row-place-btn:hover { background: #d97706; border-color: #d97706; }
+.cctv-app.theme-amber .undo-btn { background: #d97706; }
+.cctv-app.theme-amber .undo-btn:hover { background: #b45309; }
+.cctv-app.theme-amber .map-tool.done { background: #d97706; }
+.cctv-app.theme-amber .map-tool.done:hover { background: #b45309; }
+.cctv-app.theme-amber .map-tool-count { color: #b45309; background: #fffbeb; border: 1px solid #fde68a; }
+.cctv-app.theme-amber .login-btn { border: 1px solid #d97706; background: #d97706; }
+.cctv-app.theme-amber .login-btn:hover { background: #b45309; }
+.cctv-app.theme-amber .user-avatar { background: #fffbeb; color: #b45309; }
+.cctv-app.theme-amber .role-badge.admin { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+.cctv-app.theme-amber .auth-ico { background: #fffbeb; color: #d97706; }
+.cctv-app.theme-amber.login-page { background: radial-gradient(circle at 20% 0%, #fef3c7 0, transparent 45%), #f4f6fa; }
+.cctv-app.theme-amber .app-card { --c: #d97706; }
+.cctv-app.theme-amber.login-page .login-back:hover { color: #d97706; }
+.cctv-app.theme-amber .home-link:hover { color: #d97706; border-color: #fde68a; background: #fffbeb; }
+.cctv-app.theme-amber .user-row-main b em { color: #d97706; }
+.cctv-app.theme-amber .user-add { border: 1px solid #fde68a; }
+.cctv-app.theme-amber .dev-stat { --c: #d97706; }
+.cctv-app.theme-amber .dev-card-head:focus-visible { outline: 2px solid #d97706; }
+.cctv-app.theme-amber .combo-opt.active { background: #fffbeb; color: #b45309; }
+.cctv-app.theme-amber .combo-opt.active svg, .cctv-app.theme-amber .combo-opt.selected svg { color: #d97706; }
+.cctv-app.theme-amber .tg-help summary { color: #b45309; }
+.cctv-app.theme-amber .run-log-progress.active i { background: linear-gradient(90deg, #d97706 0%, #fbbf24 50%, #d97706 100%); }
+.cctv-app.theme-amber .run-log-cursor { color: #fbbf24; }
+.cctv-app.theme-amber .add-device-title svg { color: #d97706; }
+.cctv-app.theme-amber .add-device-opt:hover:not(:disabled) { border-color: #fcd34d; }
+.cctv-app.theme-amber .add-device-opt.active { border-color: #d97706; background: #fffbeb; }
+.cctv-app.theme-amber .add-device-opt.active svg { color: #d97706; }
+.cctv-app.theme-amber .monitor-type-chip.on { border-color: #fcd34d; background: #fffbeb; color: #78350f !important; }
+.cctv-app.theme-amber .export-scale input[type='range'] { accent-color: #d97706; }
+.cctv-app.theme-amber .csv-link { color: #d97706; }
+.cctv-app.theme-amber .form-group .csv-chip.on { border-color: #fcd34d; background: #fffbeb; }
+.cctv-app.theme-amber .csv-chip:has(input:focus-visible) { outline: 2px solid #d97706; }
+.cctv-app.theme-amber .tutorial-item:focus-visible { outline: 2px solid #d97706; }
+.cctv-app.theme-amber .tutorial-item.active { border-color: #d97706; box-shadow: 0 0 0 3px #fef3c7; }
+.cctv-app.theme-amber .tutorial-ico { background: #fffbeb; color: #d97706; }
+.cctv-app.theme-amber .tutorial-progress span { background: #fde68a; }
+.cctv-app.theme-amber .tutorial-progress b { color: #78350f; }
+.cctv-app.theme-amber .mc-th__sort.on { color: #d97706; }
+.cctv-app.theme-amber .mc-th__sort:focus-visible, .cctv-app.theme-amber .mc-th__filter:focus-visible { outline: 2px solid #d97706; }
+.cctv-app.theme-amber .mc-th__filter:hover { background: #fffbeb; color: #d97706; }
+.cctv-app.theme-amber .mc-colf__sort button:hover { border-color: #fcd34d; }
+.cctv-app.theme-amber .mc-colf__sort button.on { background: #d97706; border-color: #d97706; }
+.cctv-app.theme-amber .mc-colf__search:focus { border-color: #d97706; }
+.cctv-app.theme-amber .mc-colf__item:hover { background: #fffbeb; }
+.cctv-app.theme-amber .mc-colf__item input { accent-color: #d97706; }
+.cctv-app.theme-amber .mc-colf__btn.primary { background: #d97706; border-color: #d97706; }
+.cctv-app.theme-amber .auth-tabs button.active { color: #d97706; }
+.cctv-app.theme-amber .users-me { color: #d97706; }
+.cctv-app.theme-amber .board-state.blue { background: #fef3c7; color: #92400e; }
+.cctv-app.theme-amber .board-tab:hover { border-color: #fcd34d; color: #b45309; }
+.cctv-app.theme-amber .board-tab.active { background: #d97706; border-color: #d97706; }
+.cctv-app.theme-amber .board-kpis .kpi-card.board-kpi-on { border-color: #d97706; box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.15); }
+.cctv-app.theme-amber .board-dot.blue { background: #f59e0b; }
+.cctv-app.theme-amber .board-job { color: #78350f; }
+.cctv-app.theme-amber .board-hit:hover { border-color: #fcd34d; background: #fffbeb; }
+.cctv-app.theme-amber .board-hit-where { color: #b45309; }
+.cctv-app.theme-amber .board-icon-pick .mini-btn.active { border-color: #d97706; color: #d97706; background: #fffbeb; }
+.cctv-app.theme-amber .seat-pin.pending { --c: #d97706; }

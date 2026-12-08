@@ -22,12 +22,13 @@ export function BuffInspectionApp() {
   const [page, setPage] = useState('dashboard');
 
   return (
-    // ⚠️ ชื่อ / ไอคอน / สี ให้ตรงกับการ์ดใน src/apps.js
+    // ⚠️ ชื่อ / ไอคอน / สี / ธีม ให้ตรงกับการ์ดใน src/apps.js
     <AppLayout
       title="MONITORING Buff / Inspection"
       subtitle=""
       icon={ScanSearch}
       color="#d97706"
+      theme="amber"
       items={ITEMS}
       page={page}
       onPage={setPage}

@@ -22,5 +22,6 @@ export const APPS = [
     desc: 'Dashboard การ Sort งาน: แผนผังที่นั่งพนักงาน และยอด Sort รายคนของกะ',
     icon: ScanSearch,
     color: '#d97706',
+    theme: 'amber', // ทั้งแอปเป็นโทนส้ม (styles/theme-amber.css) — ไม่ใส่ = น้ำเงิน
   },
 ];

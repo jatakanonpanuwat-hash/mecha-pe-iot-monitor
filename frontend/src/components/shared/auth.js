@@ -57,7 +57,7 @@ export function LoginModal({ reason, onDone, onClose }) {
 export function LoginPage({ app, reason, onDone }) {
   const Ico = app?.icon || Activity;
   return (
-    <div className="cctv-app portal-page login-page">
+    <div className={`cctv-app portal-page login-page${app?.theme ? ` theme-${app.theme}` : ''}`}>
       <div className="portal-brand">
         <div className="brand-logo" style={app?.color ? { background: app.color } : undefined}><Ico /></div>
         <div className="brand-text">
