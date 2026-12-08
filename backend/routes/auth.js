@@ -1,12 +1,14 @@
 // backend/routes/auth.js — login (username/password, บัตร), สมัครเอง, me, logout (ลอกจาก MECHA2_QC_GAUGE_SYSTEM)
 //
 // ต่างจาก MECHA2: ไม่มีรายการ process ให้เลือก (process เป็นข้อความอิสระ ไม่บังคับ)
+// login แยกแอป: body.app = แอปที่จะเข้า (ค่าว่าง = Monitoring Device) — ค้น / สมัครในตารางผู้ใช้ของแอปนั้น และ token ฝังแอปไว้
 // mount ที่ `${APP_BASE}/api/auth`
 'use strict';
 
 const express = require('express');
 const env = require('../config/env');
-const users = require('../db/users');
+const { forApp } = require('../db/users');
+const { cleanApp } = require('../services/apps');
 const {
   MIN_PASSWORD, SELF_REGISTER_ROLES, DUMMY_HASH, hashPassword, verifyPassword, normalizeRfid, publicUser, signToken,
 } = require('../services/auth');
@@ -38,20 +40,22 @@ const registerLimiter = rateLimit({
 // ข้อความเดียวกันทั้ง "ไม่พบผู้ใช้" / "รหัสผิด" / "บัญชีถูกปิด" — แยกเมื่อไหร่คือบอกคนเดาว่า username ไหนมีจริง
 const BAD_LOGIN = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
 
-const issue = (user) => ({ token: signToken(user), user: publicUser(user) });
+const issue = (user, app) => ({ token: signToken(user, app), user: { ...publicUser(user), app } });
 
 router.post('/login', loginLimiter, wrap(async (req, res) => {
   const username = String(req.body?.username ?? '').trim();
   const password = String(req.body?.password ?? '');
   if (!username || !password) throw new AppError('กรอกชื่อผู้ใช้และรหัสผ่าน', 400);
+  const app = cleanApp(req.body?.app);
+  const users = forApp(app);
 
   const user = await users.findByUsernameWithPassword(username);
   // ไม่พบ user ก็ยังเสียเวลา verify เท่ากัน — ความเร็วของคำตอบต้องไม่บอกว่า username มีจริงไหม
   const ok = await verifyPassword(password, user?.password ?? DUMMY_HASH);
   if (!user || !ok || !Number(user.is_active)) throw new AppError(BAD_LOGIN, 401);
 
-  await users.logAction('LOGIN_SUCCESS', user.userid, user.username);
-  res.json(issue(user));
+  await users.logAction('LOGIN_SUCCESS', user.userid, `${user.username} (${app})`);
+  res.json(issue(user, app));
 }));
 
 // login ด้วยบัตร: ค้นจาก users.rfid (รหัสบัตร) อย่างเดียว ไม่มีรหัสผ่าน (แบบ MECHA1 login_rfid)
@@ -60,16 +64,19 @@ router.post('/login', loginLimiter, wrap(async (req, res) => {
 router.post('/login-card', cardLimiter, wrap(async (req, res) => {
   const rfid = normalizeRfid(req.body?.rfid);
   if (!rfid) throw new AppError('แตะบัตรหรือกรอกรหัสบัตร', 400);
+  const app = cleanApp(req.body?.app);
+  const users = forApp(app);
 
   const user = await users.findByRfid(rfid);
   if (!user || !Number(user.is_active)) throw new AppError('ไม่พบรหัสบัตรนี้ในระบบ', 401);
 
-  await users.logAction('LOGIN_CARD_SUCCESS', user.userid, 'via card');
-  res.json(issue(user));
+  await users.logAction('LOGIN_CARD_SUCCESS', user.userid, `via card (${app})`);
+  res.json(issue(user, app));
 }));
 
 router.post('/register', registerLimiter, wrap(async (req, res) => {
   const b = req.body || {};
+  const users = forApp(cleanApp(b.app));
   const userid = String(b.userid ?? '').trim().slice(0, 50);
   const username = String(b.username ?? '').trim();
   const password = String(b.password ?? '');
@@ -111,16 +118,17 @@ const passwordLimiter = rateLimit({
 router.post('/password', requireLogin, passwordLimiter, wrap(async (req, res) => {
   const oldPassword = String(req.body?.old_password ?? '');
   const newPassword = String(req.body?.new_password ?? '');
+  const users = forApp(req.user.app);
   const user = await users.findByUsernameWithPassword(req.user.username);
   if (!user || !(await verifyPassword(oldPassword, user.password))) throw new AppError('รหัสผ่านเดิมไม่ถูกต้อง', 400);
   if (newPassword.length < MIN_PASSWORD) throw new AppError(`รหัสผ่านใหม่ต้องยาวอย่างน้อย ${MIN_PASSWORD} ตัว`, 400);
   const updated = await users.update(user.userid, {}, await hashPassword(newPassword));
   await users.logAction('PASSWORD_CHANGE', user.userid, `เปลี่ยนรหัสผ่านของ ${user.username}`, req.user);
-  res.json(issue(updated));
+  res.json(issue(updated, req.user.app));
 }));
 
 router.post('/logout', requireLogin, wrap(async (req, res) => {
-  await users.logAction('LOGOUT', req.user.userid, req.user.username);
+  await forApp(req.user.app).logAction('LOGOUT', req.user.userid, req.user.username);
   res.json({ ok: true });
 }));
 

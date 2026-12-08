@@ -67,7 +67,9 @@ async function initSecret() {
   secret = k;
 }
 
-const signToken = (user) => jwt.sign(publicUser(user), secret, { expiresIn: `${env.JWT_HOURS}h` });
+// ⚠️ token ฝังแอปที่ login ไว้ (login แยกแอป) — token ของแอปหนึ่งใช้เรียก API ของอีกแอปไม่ได้ (middleware/auth.js)
+//    token เก่าที่ไม่มี app = Monitoring Device (services/apps.js DEFAULT_APP)
+const signToken = (user, app) => jwt.sign({ ...publicUser(user), app }, secret, { expiresIn: `${env.JWT_HOURS}h` });
 
 // คืน payload เมื่อผ่าน · ลายเซ็นผิด / หมดอายุ / รูปเพี้ยน คืน null
 const verifyToken = (token) => {

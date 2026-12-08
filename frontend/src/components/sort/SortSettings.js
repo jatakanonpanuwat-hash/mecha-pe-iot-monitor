@@ -2,18 +2,18 @@
 //
 // วางที่นั่ง: คลิกที่ว่างบนแผนผัง → กรอกชื่อที่นั่ง + รหัสพนักงาน · ลากหมุดเพื่อย้าย (บันทึกทันทีตอนปล่อย) · คลิกหมุดเพื่อแก้ / ลบ
 // รหัสพนักงานต้องตรงกับรหัสในข้อมูลจาก AS400 — ใช้จับคู่ยอดกับที่นั่ง
-// แผนผัง: อัปโหลดรูปใหม่ หรือเลือกแผนผังที่มีอยู่แล้วในระบบ → เก็บ map_id ไว้ในค่าตั้ง SORT_MAP_IDS
-//   (รูปเก็บในชุดแผนผังเดียวกับแอป Monitoring Device — เอาออกจากแอปนี้ไม่ได้ลบรูป)
+// แผนผัง: ของแอปนี้เอง (/sort/maps) แยกจาก Monitoring Device · ลบได้เฉพาะแผนผังที่ไม่มีที่นั่งแล้ว (backend กันซ้ำ)
 // ⚠️ ซ่อนหน้านี้จากคนที่ไม่ใช่ ADMIN อย่างเดียวไม่พอ — backend เช็ค requireAdmin ทุกเส้นที่แก้ (routes/sort.js, routes/settings.js)
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import cn from 'clsx';
 import { Plus, Save, Trash2, Upload, X } from 'lucide-react';
 import {
-  createSortSeat, deleteSortSeat, getMaps, getSettings, getSortBoard, saveSettings, updateSortSeat, uploadMap,
+  createSortSeat, deleteSortMap, deleteSortSeat, getSortBoard, getSortMaps, getSortSettings, saveSortSettings,
+  updateSortSeat, uploadSortMap,
 } from '../../utils/api';
 import { useAuth } from '../shared/auth';
 import { confirmDialog } from '../ui/confirm';
-import { parseMapIds, SeatMap } from './SeatMap';
+import { SeatMap } from './SeatMap';
 
 const EMPTY_FORM = { label: '', staff_code: '', staff_name: '', remark: '' };
 
@@ -32,12 +32,10 @@ export function SortSettings() {
 
   const [shift, setShift] = useState(null); // { SORT_SHIFT_DAY_START, ... }
 
-  // แผนผังของแอปนี้ + ฟอร์มเพิ่มแผนผัง (อัปโหลดใหม่ / เลือกที่มีอยู่)
-  const [mapIds, setMapIds] = useState([]);
+  // ฟอร์มเพิ่มแผนผัง (อัปโหลดรูป)
   const [adding, setAdding] = useState(false);
   const [upFile, setUpFile] = useState(null);
   const [upName, setUpName] = useState('');
-  const [pickId, setPickId] = useState('');
 
   const loadSeats = useCallback(async () => {
     const b = await getSortBoard();
@@ -45,15 +43,9 @@ export function SortSettings() {
   }, []);
 
   useEffect(() => {
-    getMaps().then(setMaps).catch((err) => setError(err.message));
+    getSortMaps().then(setMaps).catch((err) => setError(err.message));
     loadSeats().catch((err) => setError(err.message));
-    getSettings().then((s) => {
-      setShift({
-        SORT_SHIFT_DAY_START: s.SORT_SHIFT_DAY_START, SORT_SHIFT_NIGHT_START: s.SORT_SHIFT_NIGHT_START,
-        SORT_IDLE_MIN: s.SORT_IDLE_MIN, SORT_SYNC_SEC: s.SORT_SYNC_SEC,
-      });
-      setMapIds(parseMapIds(s.SORT_MAP_IDS));
-    }).catch(() => {});
+    getSortSettings().then(setShift).catch(() => {});
   }, [loadSeats]);
 
   const mapSeats = useMemo(() => seats.filter((s) => s.map_id === mapId), [seats, mapId]);
@@ -62,16 +54,11 @@ export function SortSettings() {
     for (const s of seats) m[s.map_id] = (m[s.map_id] || 0) + 1;
     return m;
   }, [seats]);
-  // แผนผังที่เลือกไว้ + แผนผังที่มีที่นั่งอยู่ (กันที่นั่งหายจากจอถ้ารายการถูกแก้)
-  const sortMaps = useMemo(
-    () => maps.filter((m) => mapIds.includes(m.map_id) || seatCount[m.map_id]),
-    [maps, mapIds, seatCount]
-  );
-  const otherMaps = maps.filter((m) => !sortMaps.includes(m));
+
   useEffect(() => {
-    if (!sortMaps.some((m) => m.map_id === mapId)) setMapId(sortMaps[0]?.map_id || '');
-  }, [sortMaps, mapId]);
-  const map = sortMaps.find((m) => m.map_id === mapId) || null;
+    if (!maps.some((m) => m.map_id === mapId)) setMapId(maps[0]?.map_id || '');
+  }, [maps, mapId]);
+  const map = maps.find((m) => m.map_id === mapId) || null;
 
   const flash = (msg) => {
     setInfo(msg);
@@ -147,30 +134,20 @@ export function SortSettings() {
     }
   };
 
-  const saveMapIds = async (ids) => {
-    await saveSettings({ SORT_MAP_IDS: ids.join(',') });
-    setMapIds(ids);
-  };
   const closeAdd = () => {
     setAdding(false);
     setUpFile(null);
     setUpName('');
-    setPickId('');
   };
   const addMap = async (e) => {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
     try {
-      let id = pickId;
-      if (upFile) {
-        const m = await uploadMap(upFile, upName.trim() || upFile.name.replace(/\.[^.]+$/, ''));
-        setMaps(await getMaps());
-        id = m.map_id;
-      }
-      if (!id) return;
-      await saveMapIds([...mapIds.filter((x) => x !== id), id]);
-      setMapId(id);
+      if (!upFile) return;
+      const m = await uploadSortMap(upFile, upName.trim() || upFile.name.replace(/\.[^.]+$/, ''));
+      setMaps(await getSortMaps());
+      setMapId(m.map_id);
       closeForm();
       closeAdd();
       flash('เพิ่มแผนผังแล้ว — คลิกบนแผนผังเพื่อวางที่นั่ง');
@@ -183,15 +160,14 @@ export function SortSettings() {
   const removeMap = async () => {
     if (!map) return;
     const ok = await confirmDialog({
-      title: 'เอาแผนผังออก',
-      message: `เอาแผนผัง ${map.map_name} ออกจากแอปนี้? (รูปยังอยู่ในระบบ ไม่ได้ลบ)`,
-      confirmLabel: 'เอาออก',
+      title: 'ลบแผนผัง', message: `ลบแผนผัง ${map.map_name} และรูปของแผนผังนี้?`, confirmLabel: 'ลบ', danger: true,
     });
     if (!ok) return;
     try {
-      await saveMapIds(mapIds.filter((x) => x !== map.map_id));
+      await deleteSortMap(map.map_id);
+      setMaps(await getSortMaps());
       closeForm();
-      flash(`เอาแผนผัง ${map.map_name} ออกแล้ว`);
+      flash(`ลบแผนผัง ${map.map_name} แล้ว`);
     } catch (err) {
       fail(err);
     }
@@ -200,7 +176,7 @@ export function SortSettings() {
   const saveShift = async (e) => {
     e.preventDefault();
     try {
-      await saveSettings(shift);
+      await saveSortSettings(shift);
       flash('บันทึกเวลากะแล้ว');
     } catch (err) {
       fail(err);
@@ -223,7 +199,7 @@ export function SortSettings() {
         <div className="dash-card sort-map-card">
           <div className="sort-card-head">
             <div className="sort-map-tabs">
-              {sortMaps.map((m) => (
+              {maps.map((m) => (
                 <button
                   key={m.map_id}
                   className={cn('sort-tab', m.map_id === mapId && 'active')}
@@ -239,7 +215,7 @@ export function SortSettings() {
             {map && (
               seatCount[map.map_id]
                 ? <span className="hint">คลิกที่ว่างเพื่อเพิ่มที่นั่ง · ลากหมุดเพื่อย้าย · คลิกหมุดเพื่อแก้</span>
-                : <button className="sort-tab add" onClick={removeMap}><X size={12} /> เอาแผนผังนี้ออก</button>
+                : <button className="sort-tab add" onClick={removeMap}><Trash2 size={12} /> ลบแผนผังนี้</button>
             )}
           </div>
           {!map ? (
@@ -268,14 +244,13 @@ export function SortSettings() {
                 <button type="button" className="panel-close" onClick={closeAdd} title="ปิด"><X /></button>
               </div>
               <div className="form-group">
-                <label>อัปโหลดรูปใหม่ (PNG / JPG)</label>
+                <label>รูปแผนผัง (PNG / JPG ไม่เกิน 10MB)</label>
                 <input
                   type="file"
                   accept="image/*"
                   onChange={(e) => {
                     const f = e.target.files?.[0] || null;
                     setUpFile(f);
-                    setPickId('');
                     if (f && !upName) setUpName(f.name.replace(/\.[^.]+$/, ''));
                   }}
                 />
@@ -286,19 +261,10 @@ export function SortSettings() {
                   <input value={upName} onChange={(e) => setUpName(e.target.value)} maxLength={100} />
                 </div>
               )}
-              {!upFile && otherMaps.length > 0 && (
-                <div className="form-group">
-                  <label>หรือเลือกแผนผังที่มีอยู่ในระบบ</label>
-                  <select value={pickId} onChange={(e) => setPickId(e.target.value)}>
-                    <option value="">— เลือก —</option>
-                    {otherMaps.map((m) => <option key={m.map_id} value={m.map_id}>{m.map_name}{m.floor ? ` (${m.floor})` : ''}</option>)}
-                  </select>
-                </div>
-              )}
-              <span className="hint">รูปแผนผังเก็บรวมกับแผนผังของแอป Monitoring Device</span>
+              <span className="hint">ภาพแนวตั้งหรือแนวนอนก็ได้ — Dashboard ย่อให้พอดีกรอบเอง</span>
               <div className="sort-form-actions">
                 <span className="spacer" />
-                <button type="submit" className="btn btn-green btn-sm" disabled={busy || (!upFile && !pickId)}>
+                <button type="submit" className="btn btn-green btn-sm" disabled={busy || !upFile}>
                   <Upload size={14} /> {busy ? 'กำลังบันทึก...' : 'เพิ่มแผนผัง'}
                 </button>
               </div>

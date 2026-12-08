@@ -23,8 +23,7 @@ const SETTING_DEFAULTS = {
   SORT_SHIFT_DAY_START: '08:00',   // Dashboard การ Sort: เวลาเริ่มกะเช้า (ยอดรีเซ็ตตามกะ)
   SORT_SHIFT_NIGHT_START: '20:00', // เวลาเริ่มกะดึก (จบเมื่อกะเช้าวันถัดไปเริ่ม)
   SORT_IDLE_MIN: '15',             // ไม่มียอดเพิ่มกี่นาที = "ไม่เคลื่อนไหว" (สีหมุดบนแผนผัง)
-  SORT_SYNC_SEC: '60',             // ดึงยอดจาก AS400 ทุกกี่วินาที
-  SORT_MAP_IDS: ''                 // map_id ของแผนผังที่แอป Buff / Inspection ใช้ (คั่นด้วย ,) — แผนผังชุดเดียวกับ Monitoring Device
+  SORT_SYNC_SEC: '60'              // ดึงยอดจาก AS400 ทุกกี่วินาที (ค่า SORT_* แก้ที่ /sort/settings)
   // (ภายใน, ไม่มีค่าเริ่มต้น) CATALOG_TYPES / CATALOG_STATUSES / CATALOG_ZONES — ดู models/catalog.js
   // (ภายใน) JWT_SIGN_KEY — ดู services/auth.js initSecret (โหมดไฟล์ไม่มี JWT_SECRET), MIGRATED_CCTV — ดู db/schema.js
 };

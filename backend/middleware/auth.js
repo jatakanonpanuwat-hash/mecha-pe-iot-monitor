@@ -1,7 +1,9 @@
 // backend/middleware/auth.js — อ่านตัวตน + กั้นเส้นที่ต้อง login / ต้องเป็น USER ขึ้นไป / ต้องเป็น ADMIN
 //
-// ขอบเขต: ต้อง login ก่อนใช้งานทุกอย่าง (หน้าเว็บเปิดที่หน้า login แล้วไปหน้าเมนูแอป)
+// ขอบเขต: แต่ละแอปมีบัญชีของตัวเอง (login แยกแอป) — หน้าเมนูแอปเปิดได้เลย เข้าแอปไหนต้อง login ของแอปนั้น
 //   requireApiLogin = ทุก /api ยกเว้น /auth และ /health (ใส่ทั้งแอปใน index.js) — COMMON ดูได้อย่างเดียว
+//                     + token ของแอปไหนเรียกได้เฉพาะ API ของแอปนั้น (services/apps.js appOfPath)
+//   req.user.app = แอปของบัญชีที่ login · role (ADMIN / USER / COMMON) เป็นสิทธิ์ในแอปนั้นเท่านั้น
 //   requireEditor = ADMIN | USER  (เพิ่ม/แก้/ลบ/ย้ายอุปกรณ์, สั่ง ping ทั้งหมด)
 //   requireAdmin  = ADMIN         (ตั้งค่า, รายการประเภท/สถานะ/โซน, แผนผัง, นำเข้า, สแนปช็อต, คู่มือ, ผู้ใช้)
 // header x-admin-secret ที่ตรง ADMIN_SECRET = สิทธิ์ ADMIN (ให้สคริปต์ seed / import ใช้ — ไม่ต้อง login)
@@ -14,6 +16,7 @@ const crypto = require('crypto');
 const env = require('../config/env');
 const users = require('../db/users');
 const { verifyToken, publicUser, EDITOR_ROLES } = require('../services/auth');
+const { APPS, DEFAULT_APP, isApp, appOfPath } = require('../services/apps');
 const { AppError } = require('./errorHandler');
 
 const NEED_LOGIN = 'กรุณาเข้าสู่ระบบ';
@@ -34,11 +37,14 @@ const secretMatches = (given) => {
 };
 
 // คืน user จาก token (ผ่าน + บัญชียังเปิด) หรือ null
+// ⚠️ ค้นในตารางผู้ใช้ของแอปที่ฝังใน token — userid เดียวกันในอีกแอปเป็นคนละบัญชี
 async function userFromRequest(req) {
   const payload = verifyToken(tokenOf(req));
   if (!payload) return null;
-  const user = await users.findById(payload.userid);
-  return user && Number(user.is_active) ? publicUser(user) : null;
+  const app = payload.app || DEFAULT_APP;
+  if (!isApp(app)) return null;
+  const user = await users.forApp(app).findById(payload.userid);
+  return user && Number(user.is_active) ? { ...publicUser(user), app } : null;
 }
 
 // ใส่ทั้งแอปก่อน route ทั้งหมด (index.js) — ไม่บังคับ login: มี token ที่ใช้ได้ = req.user, ไม่มี/หมดอายุ = ทำต่อแบบไม่ระบุตัว
@@ -69,8 +75,11 @@ const requireLogin = (req, res, next) => (req.user ? next() : next(new AppError(
 //    x-admin-secret ผ่านได้ (สคริปต์ seed / import อ่านข้อมูลด้วย) · /api/uploads อยู่ก่อนประตูนี้ เพราะ <img> แนบ Bearer ไม่ได้
 const PUBLIC_PATHS = [/^\/auth(\/|$)/, /^\/health$/];
 const requireApiLogin = (req, res, next) => {
-  if (req.user || req.viaSecret || PUBLIC_PATHS.some((re) => re.test(req.path))) return next();
-  next(new AppError(NEED_LOGIN, 401));
+  if (req.viaSecret || PUBLIC_PATHS.some((re) => re.test(req.path))) return next();
+  if (!req.user) return next(new AppError(NEED_LOGIN, 401));
+  const owner = appOfPath(req.path);
+  if (owner && owner !== req.user.app) return next(new AppError(`บัญชีนี้ใช้ได้เฉพาะแอป ${APPS[req.user.app]} — กรุณาเข้าสู่ระบบของแอป ${APPS[owner]}`, 403));
+  next();
 };
 
 const requireEditor = (req, res, next) => {

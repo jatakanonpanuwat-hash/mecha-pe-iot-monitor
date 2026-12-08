@@ -1,26 +1,30 @@
 // backend/routes/users.js — จัดการผู้ใช้ (ADMIN เท่านั้นทั้งไฟล์) — mount ที่ `${APP_BASE}/api/users`
+// login แยกแอป: ADMIN จัดการได้เฉพาะบัญชีของแอปตัวเอง (req.user.app) · x-admin-secret ระบุแอปด้วย ?app= (ว่าง = Monitoring Device)
 'use strict';
 
 const express = require('express');
-const users = require('../db/users');
+const { forApp } = require('../db/users');
+const { cleanApp } = require('../services/apps');
 const { ROLES, MIN_PASSWORD, hashPassword, normalizeRfid, publicUser } = require('../services/auth');
 const { requireAdmin } = require('../middleware/auth');
 const { AppError, wrap } = require('../middleware/errorHandler');
 
 const router = express.Router();
 router.use(requireAdmin);
+const usersOf = (req) => forApp(req.user ? req.user.app : cleanApp(req.query.app));
 
 // rfid ส่งออกเฉพาะเส้นนี้ (ADMIN) ไว้ผูก/เปลี่ยนบัตร — publicUser / token ไม่มี
 const view = (u) => ({ ...publicUser(u), rfid: u.rfid ?? null, isActive: !!Number(u.is_active), createdAt: u.created_at, updatedAt: u.updated_at });
 
 router.get('/', wrap(async (req, res) => {
-  res.json((await users.list()).map(view));
+  res.json((await usersOf(req).list()).map(view));
 }));
 
 // body: { name?, role?, division?, process?, isActive?, rfid?, password? } — ส่งเฉพาะที่จะแก้ · rfid: '' = ถอดบัตร
 router.patch('/:userid', wrap(async (req, res) => {
   const { userid } = req.params;
   const b = req.body || {};
+  const users = usersOf(req);
   const current = await users.findById(userid);
   if (!current) throw new AppError('ไม่พบผู้ใช้', 404);
 

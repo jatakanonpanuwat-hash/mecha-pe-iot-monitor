@@ -1,5 +1,5 @@
 // frontend/src/components/MonitorApp.js — แอป Monitoring Device (แผนผัง / ตาราง / Dashboard / Monitor ห้อง-ตู้ / Log / ตั้งค่า)
-// เปิดผ่าน route /devices (App.js) — ถึงตรงนี้ได้ = login แล้วเสมอ (RequireLogin)
+// เปิดผ่าน route /devices (App.js) — ถึงตรงนี้ได้ = login บัญชีของแอปนี้แล้วเสมอ (AppGate)
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Undo2, X } from 'lucide-react';
 import {
@@ -601,7 +601,7 @@ export function MonitorApp() {
     setUndoStack([]); // ประวัติเลิกทำผูกกับคนที่ทำ
   };
 
-  // logout / session หลุด (401) = ล้าง session แล้ว RequireLogin (App.js) พาไปหน้า login เอง — แอปนี้ถูกถอดออกทั้งก้อน
+  // logout / session หลุด (401) = ล้าง session ของแอปนี้ แล้ว AppGate (App.js) แสดงหน้า login ของแอปแทน — แอปนี้ถูกถอดออกทั้งก้อน
   const logout = () => {
     logoutApi().catch(() => {}); // แค่ให้ server log ไว้ — token เป็น JWT ล้างฝั่งเครื่องก็พอ
     clearSession();

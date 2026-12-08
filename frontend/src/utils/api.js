@@ -2,16 +2,18 @@
 // backend ตอบ error มาในรูป { error: "..." } เสมอ (backend/middleware/errorHandler.js)
 //
 // แนบ Bearer token เมื่อ login อยู่ (utils/auth.js) — backend ปฏิเสธทุกเส้นที่ไม่มี token ยกเว้น /auth/* และ /health
-// ⚠️ 401 = ล้าง session อย่างเดียว ไม่ redirect เอง — RequireLogin (App.js) ฟัง session แล้วพาไปหน้า login ให้
+// ⚠️ 401 = ล้าง session ของแอปนั้นอย่างเดียว ไม่ redirect เอง — AppGate (App.js) ฟัง session แล้วแสดงหน้า login ของแอปให้
 // ⚠️ IPBASS / SAP Hana ต้องยิง raw fetch ไม่ผ่านไฟล์นี้ (กฎใน global CLAUDE.md)
 import { API_BASE, APP_BASE } from './config';
-import { clearSession, getToken } from './auth';
+import { clearSession, getCurrentApp, getToken } from './auth';
 
 export { API_BASE };
 
 async function request(path, init = {}) {
+  // จำแอปไว้ตั้งแต่ต้น — คำตอบที่มาถึงหลังสลับแอปแล้วต้องไม่ไปล้าง session ของอีกแอป
+  const app = getCurrentApp();
   // ไม่แนบ token ตอน login — ADMIN ที่สลับบัญชีแล้วพิมพ์รหัสผิดจะได้ 401 ซึ่งต้องไม่ล้าง session เดิมทิ้ง
-  const token = path.startsWith('/auth/login') ? null : getToken();
+  const token = path.startsWith('/auth/login') ? null : getToken(app);
   const headers = new Headers(init.headers);
   if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
   const res = await fetch(API_BASE + path, { ...init, headers });
@@ -22,7 +24,7 @@ async function request(path, init = {}) {
   }
   if (!res.ok) {
     // token ที่ส่งไปใช้ไม่ได้แล้ว (หมดอายุ / บัญชีถูกปิด) — login ผิดตอนยังไม่มี session ไม่ต้องล้างอะไร
-    if (res.status === 401 && token) clearSession('เซสชันหมดอายุหรือบัญชีถูกเปลี่ยนแปลง — กรุณาเข้าสู่ระบบใหม่');
+    if (res.status === 401 && token) clearSession('เซสชันหมดอายุหรือบัญชีถูกเปลี่ยนแปลง — กรุณาเข้าสู่ระบบใหม่', app);
     const err = new Error(data?.error || `${init.method || 'GET'} ${path} failed: ${res.status}`);
     err.status = res.status;
     throw err;
@@ -34,9 +36,10 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const sendJson = (method, body) => ({ method, headers: JSON_HEADERS, body: JSON.stringify(body ?? {}) });
 
 // ---------- auth / users ----------
-export const login = (username, password) => request('/auth/login', sendJson('POST', { username, password }));
-export const loginCard = (rfid) => request('/auth/login-card', sendJson('POST', { rfid }));
-export const register = (data) => request('/auth/register', sendJson('POST', data));
+// login / สมัคร ส่งแอปปัจจุบันไปด้วย — แต่ละแอปมีบัญชีของตัวเอง (backend/routes/auth.js)
+export const login = (username, password) => request('/auth/login', sendJson('POST', { username, password, app: getCurrentApp() }));
+export const loginCard = (rfid) => request('/auth/login-card', sendJson('POST', { rfid, app: getCurrentApp() }));
+export const register = (data) => request('/auth/register', sendJson('POST', { ...data, app: getCurrentApp() }));
 export const getMe = () => request('/auth/me');
 export const logoutApi = () => request('/auth/logout', sendJson('POST'));
 export const changeMyPassword = (old_password, new_password) =>
@@ -332,3 +335,14 @@ export const getSortBoard = () => request('/sort/board'); // { shift, seats, cou
 export const createSortSeat = (data) => request('/sort/seats', sendJson('POST', data));
 export const updateSortSeat = (id, data) => request(`/sort/seats/${enc(id)}`, sendJson('PUT', data));
 export const deleteSortSeat = (id) => request(`/sort/seats/${enc(id)}`, { method: 'DELETE' });
+// แผนผังและค่าตั้งของแอปนี้แยกจาก Monitoring Device (login แยกแอป — ข้อมูลไม่ใช้ร่วมกัน)
+export const getSortSettings = () => request('/sort/settings');
+export const saveSortSettings = (data) => request('/sort/settings', sendJson('PUT', data));
+export const getSortMaps = () => request('/sort/maps');
+export function uploadSortMap(file, mapName) {
+  const form = new FormData();
+  form.append('image', file);
+  form.append('map_name', mapName);
+  return request('/sort/maps', { method: 'POST', body: form });
+}
+export const deleteSortMap = (id) => request(`/sort/maps/${enc(id)}`, { method: 'DELETE' });

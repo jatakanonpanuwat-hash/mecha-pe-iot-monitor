@@ -38,6 +38,7 @@ backend/
 │   ├── xlsx-sync.js      นำเข้ากล้องจาก Excel + เฝ้าไฟล์ซิงก์อัตโนมัติ
 │   ├── xlsx-template.js  สร้างเทมเพลต Excel กรอกข้อมูลกล้อง (คอลัมน์ต้องตรงกับ toDevice ใน utils/xlsx.js)
 │   ├── network.js        สถานะเน็ต / WiFi / IP ของ server (แถบล่างของเว็บ)
+│   ├── apps.js           pure: รายชื่อแอป + แอปไหนเป็นเจ้าของ API path ไหน (login แยกแอป — appOfPath)
 │   ├── sort.js           pure: กะทำงาน (currentShift) + ตรวจข้อมูลที่นั่ง (cleanSeat)
 │   └── sortSync.js       ดึงยอด Sort ของกะจากต้นทาง (SORT_SOURCE: mock / as400 / off) ตามรอบ เก็บใน RAM
 ├── db/
@@ -55,6 +56,7 @@ backend/
 │   ├── settings.js       ค่าตั้งระบบ (key/value) + ค่าเริ่มต้น
 │   ├── tutorials.js      รายการคู่มือ (เก็บเป็น JSON ในค่าตั้ง TUTORIALS — ไม่มีตาราง)
 │   ├── monitorBoards.js  เมนู Monitor: monitor_categories / monitor_spots / monitor_items (fields / states / data เป็น JSON ใน LONGTEXT)
+│   ├── sortMaps.js       แผนผังของแอป Buff / Inspection (ตาราง sort_maps — แยกจาก maps ของ Monitoring Device)
 │   └── sortSeats.js      ที่นั่งพนักงานของ Dashboard การ Sort (ตาราง sort_seats) — ยอด Sort ไม่มีตาราง อยู่ใน RAM ของ services/sortSync.js
 ├── routes/               HTTP API — express.Router() ต่อกลุ่ม mount ที่ `${APP_BASE}/api/<กลุ่ม>`
 │   ├── auth.js           /auth/login, /auth/login-card, /auth/register, /auth/me, /auth/password, /auth/logout
@@ -93,7 +95,7 @@ routes/  ──▶  services/  ──▶  db/<ชนิดข้อมูล>.js
 
 - **routes** รับ request, ตรวจ input, เรียก db/services, ตอบ JSON — ไม่เขียน SQL เอง
 - **db/<ชนิดข้อมูล>.js** เป็นที่เดียวที่แตะ `query()` และ `mem` — ทุกฟังก์ชันมี 2 ทาง: `if (!USE_DB) { ...mem... }` กับ SQL
-- **services** ไม่ require routes; db ไม่ require services (ยกเว้น `services/auth.initSecret` อ่านค่าตั้งผ่าน db/settings)
+- **services** ไม่ require routes; db ไม่ require services (ยกเว้น `services/auth.initSecret` อ่านค่าตั้งผ่าน db/settings และ `services/apps.js` ที่เป็น pure ไม่แตะ db — db/users.js, db/logs.js ใช้)
 - ข้อยกเว้นเดียว: `db/catalog.js` ↔ `db/devices.js` เรียกกันไปมา — catalog จึง `require('./devices')` *ในฟังก์ชัน* แทนด้านบนไฟล์ (กัน require วน) ถ้าเพิ่มคู่แบบนี้อีกให้ทำแบบเดียวกัน
 
 ### กติกาที่ต้องรู้
@@ -114,7 +116,7 @@ routes/  ──▶  services/  ──▶  db/<ชนิดข้อมูล>.js
 ```
 src/
 ├── index.js                  โหลดฟอนต์ + CSS (tokens → preflight → index.css → monitor.css) แล้ว render
-├── App.js                    BrowserRouter basename={APP_BASE} · /login → / (HomePage เมนูแอป) → /devices (MonitorApp — รวม Monitor ห้อง / ตู้ ไว้ในแอปเดียว), /buff-inspection (BuffInspectionApp — โครง AppLayout, ทุกเมนูยังเป็นหน้าว่าง) · RequireLogin กั้นทุกหน้า · ป้าย dev-credit
+├── App.js                    BrowserRouter basename={APP_BASE} · / (HomePage เมนูแอป ไม่ต้อง login) → /devices (MonitorApp — รวม Monitor ห้อง / ตู้ ไว้ในแอปเดียว), /buff-inspection (BuffInspectionApp — Dashboard การ Sort) · AppGate กั้นแต่ละแอปด้วยหน้า login ของแอปนั้น (login แยกแอป) · ป้าย dev-credit
 ├── apps.js                   รายชื่อแอปบนหน้าเมนู (ชื่อ / คำอธิบาย / ไอคอน / path)
 ├── index.css                 body + ป้าย dev-credit
 ├── styles/
@@ -144,7 +146,7 @@ src/
 - ข้อมูลไหลทางเดียว: `MonitorApp` โหลดผ่าน `utils/api.js` → ส่ง props ลงไป → ลูกเรียก callback ขึ้นมาเมื่อต้องการแก้
 - ข้อมูลที่ทุกที่ใช้ส่งผ่าน context แทน props: `useCatalog()` (shared/catalog.js), `useAuth()` (shared/auth.js)
 - ซ่อนปุ่มตามสิทธิ์ด้วย `useAuth()` → `canEdit` (USER/ADMIN) / `isAdmin` — backend ตรวจสิทธิ์ซ้ำเสมอ ซ่อนปุ่มอย่างเดียวไม่พอ
-- ต้อง login ก่อนทุกหน้า: token หมดอายุ / บัญชีถูกปิดระหว่างใช้งาน → `api.js` ล้าง session พร้อมเหตุผล → `RequireLogin` (App.js) พาไป `/login` ที่โชว์เหตุผลนั้น
+- login แยกแอป (บัญชี / session / token แยกกัน): token หมดอายุ / บัญชีถูกปิดระหว่างใช้งาน → `api.js` ล้าง session ของแอปนั้นพร้อมเหตุผล → `AppGate` (App.js) แสดงหน้า login ของแอปที่โชว์เหตุผลนั้น
 - backend: `requireApiLogin` (middleware/auth.js) ตอบ 401 ทุก `/api` ที่ไม่มี token ยกเว้น `/auth/*`, `/health` — เส้นสาธารณะใหม่ต้องใส่ใน `PUBLIC_PATHS`
 - ไฟล์อัปโหลดเก็บ URL เป็น `/api/uploads/x` → แสดงผ่าน `resolveUploadUrl()` (shared/catalog.js) ที่ต่อ API_ORIGIN + APP_BASE
 
@@ -189,8 +191,9 @@ src/
 ### เพิ่มแอปใหม่บนหน้าเมนู
 1. สร้าง component ของแอปใน `components/pages/` ห่อด้วย `<AppLayout subtitle items page onPage>` (`layout/AppLayout.js` — แถบบน + เมนูไอคอนซ้าย + แถบล่าง แบบเดียวกับ Monitoring Device, ให้ AuthContext / ConfirmProvider ครบ) ดูตัวอย่าง `pages/BuffInspectionApp.js` · กลุ่มเฉพาะแอปบนแถบล่างส่งผ่าน prop `bottom`
 2. เพิ่มรายการใน `frontend/src/apps.js` (key, path, name, desc, icon จาก lucide, color)
-3. เพิ่ม `<Route path="..." element={<RequireLogin>...</RequireLogin>} />` ใน `App.js` — path ต้องตรงกับ apps.js
-4. ถ้าแอปมี API ของตัวเอง: ทำตาม "เพิ่ม API ใหม่" (ต้อง login อยู่แล้วโดยอัตโนมัติ)
+3. เพิ่ม `<Route path="..." element={<AppGate key="<key>" app="<key>">...</AppGate>} />` ใน `App.js` — path / key ต้องตรงกับ apps.js
+4. login แยกแอป (backend): เพิ่ม key ใน `APPS` ของ `backend/services/apps.js` + prefix API ของแอปใน `appOfPath` · ตารางผู้ใช้ใน `USER_TABLES` (`db/users.js`) + ชื่อตารางใน `initUsersTable` (`db/schema.js`) + key ใน `db/memory.js` (mem + storeSnapshot + loadStore)
+5. API ของแอป: ทำตาม "เพิ่ม API ใหม่" โดยวางใต้ prefix ของแอป · `addLog({ app: '<key>', ... })` · ADMIN คนแรก: `npm run user:add -- --app <key> ...`
 
 ### ต่อยอด Sort จาก AS400 (ยังไม่ได้ทำ)
 1. ค่าเชื่อมต่อ (host / user / password / library) ใส่ใน `backend/config/env.js` + `.env.example` — ห้ามใส่ในค่าตั้งที่หน้าเว็บอ่านได้

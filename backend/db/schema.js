@@ -80,6 +80,8 @@ async function initSchema() {
   `);
   await query('ALTER TABLE logs ADD COLUMN IF NOT EXISTS device_id VARCHAR(36)');
   await query('ALTER TABLE logs ADD COLUMN IF NOT EXISTS device_name VARCHAR(200)');
+  // แอปเจ้าของ Log (login แยกแอป — หน้า Log ของแต่ละแอปเห็นแค่ของตัวเอง) · แถวเดิมทั้งหมดเป็นของ Monitoring Device
+  await query("ALTER TABLE logs ADD COLUMN IF NOT EXISTS app VARCHAR(30) NOT NULL DEFAULT 'devices'");
   await query(`
     CREATE TABLE IF NOT EXISTS settings (
       \`key\`   VARCHAR(100) NOT NULL PRIMARY KEY,
@@ -128,6 +130,16 @@ async function initSortTables() {
       updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       updated_by    VARCHAR(200),
       INDEX idx_sort_seat_map (map_id)
+    )
+  `);
+  // แผนผังของแอปนี้แยกจากตาราง maps ของ Monitoring Device (ข้อมูลคนละแอป ไม่ใช้ร่วมกัน)
+  await query(`
+    CREATE TABLE IF NOT EXISTS sort_maps (
+      map_id     VARCHAR(36)  NOT NULL PRIMARY KEY,
+      map_name   VARCHAR(100) NOT NULL,
+      image_url  VARCHAR(500) NOT NULL,
+      created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_by VARCHAR(200)
     )
   `);
 }
@@ -197,21 +209,24 @@ async function initUsersTable() {
     await query('RENAME TABLE users TO users_legacy');
     console.warn('[schema] ย้ายตาราง users ของระบบ login เดิมไปเป็น users_legacy — สร้าง ADMIN ใหม่ด้วย npm run user:add');
   }
-  await query(`
-    CREATE TABLE IF NOT EXISTS users (
-      userid     VARCHAR(50)  NOT NULL PRIMARY KEY,
-      rfid       VARCHAR(50)  NULL UNIQUE,
-      username   VARCHAR(40)  NOT NULL UNIQUE,
-      password   VARCHAR(100) NOT NULL,
-      name       VARCHAR(200) NOT NULL,
-      role       ENUM('ADMIN','USER','COMMON') NOT NULL DEFAULT 'USER',
-      division   VARCHAR(100),
-      process    VARCHAR(100),
-      is_active  TINYINT(1)   NOT NULL DEFAULT 1,
-      created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      updated_at DATETIME     NULL
-    )
-  `);
+  // ⚠️ ตารางผู้ใช้ 1 ตารางต่อแอป (login แยกแอป) — ชื่อตารางต้องตรงกับ USER_TABLES ใน db/users.js
+  for (const table of ['users', 'buff_users']) {
+    await query(`
+      CREATE TABLE IF NOT EXISTS ${table} (
+        userid     VARCHAR(50)  NOT NULL PRIMARY KEY,
+        rfid       VARCHAR(50)  NULL UNIQUE,
+        username   VARCHAR(40)  NOT NULL UNIQUE,
+        password   VARCHAR(100) NOT NULL,
+        name       VARCHAR(200) NOT NULL,
+        role       ENUM('ADMIN','USER','COMMON') NOT NULL DEFAULT 'USER',
+        division   VARCHAR(100),
+        process    VARCHAR(100),
+        is_active  TINYINT(1)   NOT NULL DEFAULT 1,
+        created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME     NULL
+      )
+    `);
+  }
 }
 
 // ย้ายข้อมูลจากระบบ CCTV เดิม (ตาราง cameras + logs.camera_*) มาเป็นอุปกรณ์ประเภท camera — ทำครั้งเดียว

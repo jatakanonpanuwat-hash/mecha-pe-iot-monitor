@@ -6,8 +6,6 @@ const express = require('express');
 const { getSetting, setSetting } = require('../db/settings');
 const { scheduleMonitor } = require('../services/monitor');
 const { scheduleXlsxSync } = require('../services/xlsx-sync');
-const { scheduleSortSync, runSortSync } = require('../services/sortSync');
-const { checkShiftTimes } = require('../services/sort');
 const { TOKEN_RE, CHAT_ID_RE, telegramState, telegramConfig, sendTestMessage } = require('../services/telegram');
 const { requireAdmin } = require('../middleware/auth');
 const { AppError, wrap } = require('../middleware/errorHandler');
@@ -15,8 +13,8 @@ const { AppError, wrap } = require('../middleware/errorHandler');
 // ค่าตั้งที่ส่งให้หน้าเว็บ และที่หน้าเว็บแก้ได้
 // ⚠️ ค่าลับ (TELEGRAM_BOT_TOKEN, JWT_SIGN_KEY) ห้ามใส่ที่นี่
 const PUBLIC_SETTINGS = ['MONITOR_ENABLED', 'MONITOR_INTERVAL_SEC',
-  'MONITOR_TIMEOUT_MS', 'MONITOR_FAIL_THRESHOLD', 'MONITOR_WARN_MS', 'MONITOR_TYPES', 'XLSX_AUTO_SYNC',
-  'SORT_SHIFT_DAY_START', 'SORT_SHIFT_NIGHT_START', 'SORT_IDLE_MIN', 'SORT_SYNC_SEC', 'SORT_MAP_IDS'];
+  'MONITOR_TIMEOUT_MS', 'MONITOR_FAIL_THRESHOLD', 'MONITOR_WARN_MS', 'MONITOR_TYPES', 'XLSX_AUTO_SYNC'];
+// ค่าตั้งของแอป Buff / Inspection (SORT_*) อ่าน / แก้ที่ routes/sort.js (/sort/settings) — login แยกแอป
 const WRITABLE_SETTINGS = PUBLIC_SETTINGS;
 
 const router = express.Router();
@@ -29,26 +27,11 @@ router.get('/settings', wrap(async (req, res) => {
 
 router.post('/settings', requireAdmin, wrap(async (req, res) => {
   const body = req.body || {};
-  // เวลากะผิดรูปแบบ = Dashboard คิดกะผิดทั้งระบบ — ตรวจก่อนบันทึกอะไรสักอย่าง
-  const shiftChanged = body.SORT_SHIFT_DAY_START !== undefined || body.SORT_SHIFT_NIGHT_START !== undefined;
-  if (shiftChanged) {
-    checkShiftTimes(
-      String(body.SORT_SHIFT_DAY_START ?? await getSetting('SORT_SHIFT_DAY_START')),
-      String(body.SORT_SHIFT_NIGHT_START ?? await getSetting('SORT_SHIFT_NIGHT_START'))
-    );
-  }
-  // รายการแผนผังของแอป Sort: ตัดช่องว่าง / ซ้ำ ก่อนเก็บ
-  if (body.SORT_MAP_IDS !== undefined) {
-    const ids = [...new Set(String(body.SORT_MAP_IDS).split(',').map((x) => x.trim()).filter(Boolean))];
-    body.SORT_MAP_IDS = ids.join(',').slice(0, 2000);
-  }
   for (const key of WRITABLE_SETTINGS) {
     if (body[key] !== undefined) await setSetting(key, String(body[key]));
   }
   scheduleMonitor(); // interval อาจเปลี่ยน
   if (body.XLSX_AUTO_SYNC === 'TRUE') scheduleXlsxSync('เปิดซิงก์อัตโนมัติ', 500);
-  if (body.SORT_SYNC_SEC !== undefined) scheduleSortSync();
-  if (shiftChanged) runSortSync(); // กะเปลี่ยนช่วง = ยอดต้องคิดใหม่ทันที
   res.json({ ok: true });
 }));
 

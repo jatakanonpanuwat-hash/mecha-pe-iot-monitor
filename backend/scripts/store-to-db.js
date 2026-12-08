@@ -94,6 +94,7 @@ async function main() {
     await insertIgnore('monitor_categories', data.board_categories || []);
     await insertIgnore('monitor_spots', data.board_spots || []);
     await insertIgnore('monitor_items', data.board_items || []);
+    await insertIgnore('sort_maps', data.sort_maps || []);   // แผนผังของแอป Buff / Inspection
     await insertIgnore('sort_seats', data.sort_seats || []); // ที่นั่ง Dashboard การ Sort (ยอด Sort อยู่ใน RAM ไม่ต้องย้าย)
 
     // logs: id ในไฟล์เป็นเลขรัน ชนกับ log ที่ DB สร้างเองได้ — ย้ายเฉพาะตอนตารางยังว่าง

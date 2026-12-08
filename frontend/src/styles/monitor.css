@@ -2043,6 +2043,10 @@
 .cctv-app .app-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cctv-app .app-card-text b { font-size: 14px; color: #0f172a; }
 .cctv-app .app-card-text small { font-size: 12px; color: #64748b; line-height: 1.5; }
+.cctv-app .app-card-login { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 11px; color: #94a3b8; }
+.cctv-app .app-card-login.on { color: #15803d; font-weight: 600; }
+.cctv-app.login-page .login-back { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #64748b; text-decoration: none; }
+.cctv-app.login-page .login-back:hover { color: #2563eb; }
 .cctv-app .app-card-go { color: #cbd5e1; flex-shrink: 0; transition: color 0.15s; }
 .cctv-app .app-card:hover .app-card-go { color: var(--c); }
 

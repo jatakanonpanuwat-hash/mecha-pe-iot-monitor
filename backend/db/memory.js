@@ -12,6 +12,7 @@ const mem = {
   logs: [],
   settings: {},
   users: [],            // บัญชีผู้ใช้ (db/users.js) { userid, rfid, username, password, name, role, division, process, is_active, ... }
+  buffUsers: [],        // บัญชีของแอป Buff / Inspection — แยกจาก users (login แยกแอป ดู db/users.js USER_TABLES)
   usersLegacy: [],      // บัญชีระบบ login เดิม (scrypt) — ย้ายมาเก็บไว้เฉย ๆ ไม่ใช้ login แล้ว (ดู loadStore)
   deviceSnapshots: [],  // สแนปช็อตรายการอุปกรณ์รายปี { year, created_at, created_by, device_count, devices }
   checkHistory: [],     // ประวัติผลตรวจรายชั่วโมง { device_id, hour, checks, alive, latency_sum, latency_n }
@@ -19,6 +20,7 @@ const mem = {
   boardSpots: [],
   boardItems: [],
   sortSeats: [],        // ที่นั่งพนักงาน Dashboard การ Sort (ดู db/sortSeats.js)
+  sortMaps: [],         // แผนผังของแอป Buff / Inspection — แยกจาก maps ของ Monitoring Device (ดู db/sortMaps.js)
   historyIndex: new Map(), // `${device_id}|${hour}` -> แถวใน checkHistory (ไม่บันทึกลงไฟล์ สร้างใหม่ตอนโหลด)
 };
 
@@ -30,7 +32,7 @@ function storeSnapshot() {
     devices: mem.devices, maps: mem.maps, logs: mem.logs, settings: mem.settings,
     users: mem.users, users_legacy: mem.usersLegacy, device_snapshots: mem.deviceSnapshots, check_history: mem.checkHistory,
     board_categories: mem.boardCategories, board_spots: mem.boardSpots, board_items: mem.boardItems,
-    sort_seats: mem.sortSeats
+    sort_seats: mem.sortSeats, sort_maps: mem.sortMaps, buff_users: mem.buffUsers
   });
 }
 
@@ -51,6 +53,8 @@ function loadStore() {
     mem.boardSpots.push(...(data.board_spots || []));
     mem.boardItems.push(...(data.board_items || []));
     mem.sortSeats.push(...(data.sort_seats || []));
+    mem.sortMaps.push(...(data.sort_maps || []));
+    mem.buffUsers.push(...(data.buff_users || []));
     for (const r of mem.checkHistory) mem.historyIndex.set(`${r.device_id}|${r.hour}`, r);
     lastSaved = storeSnapshot();
     console.log(`[store] โหลดข้อมูลจาก ${STORE_FILE}: อุปกรณ์ ${mem.devices.length}, แผนผัง ${mem.maps.length}, ประวัติ ${mem.logs.length}`);

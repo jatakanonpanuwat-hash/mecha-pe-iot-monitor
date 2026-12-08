@@ -6,12 +6,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import cn from 'clsx';
 import { AlertTriangle } from 'lucide-react';
-import { getMaps, getSettings, getSortBoard } from '../../utils/api';
+import { getSortBoard, getSortMaps, getSortSettings } from '../../utils/api';
 import { describeFilter, xdt } from '../../utils/exportExcel';
 import { formatAgo } from '../../utils/monitor';
 import { ExportButton } from '../shared/ExportButton';
 import { FilterBar, useDataTable } from '../table/useDataTable';
-import { parseMapIds, SEAT_STATES, SeatLegend, SeatMap, seatState } from './SeatMap';
+import { SEAT_STATES, SeatLegend, SeatMap, seatState } from './SeatMap';
 
 // ⚠️ เท่ากับ POLL_MS ของ MonitorApp — backend ดึง AS400 ตาม SORT_SYNC_SEC แยกต่างหาก ถี่กว่านี้ไม่ได้ข้อมูลใหม่กว่า
 const POLL_MS = 15000;
@@ -30,7 +30,6 @@ export function SortDashboard() {
   const [board, setBoard] = useState(null);
   const [maps, setMaps] = useState([]);
   const [idleMin, setIdleMin] = useState(15);
-  const [mapIds, setMapIds] = useState([]);
   const [error, setError] = useState('');
   const [mapId, setMapId] = useState('');
   const [selectedId, setSelectedId] = useState(null);
@@ -47,11 +46,8 @@ export function SortDashboard() {
 
   useEffect(() => {
     load();
-    getMaps().then(setMaps).catch(() => {});
-    getSettings().then((s) => {
-      setIdleMin(Math.max(1, parseInt(s.SORT_IDLE_MIN, 10) || 15));
-      setMapIds(parseMapIds(s.SORT_MAP_IDS));
-    }).catch(() => {});
+    getSortMaps().then(setMaps).catch(() => {});
+    getSortSettings().then((s) => setIdleMin(Math.max(1, parseInt(s.SORT_IDLE_MIN, 10) || 15))).catch(() => {});
     const t = setInterval(load, POLL_MS);
     return () => clearInterval(t);
   }, [load]);
@@ -65,15 +61,11 @@ export function SortDashboard() {
   const countOf = useCallback((s) => (s.staff_code ? countByCode.get(s.staff_code.toLowerCase()) : null), [countByCode]);
   const stateOf = useCallback((s) => seatState(s, countOf(s), idleMin), [countOf, idleMin]);
 
-  // แผนผังของแอปนี้ (ค่าตั้ง SORT_MAP_IDS ที่หน้า Set) + แผนผังที่มีที่นั่ง — เปิดแผนผังแรกเป็นค่าตั้งต้น
-  const seatMaps = useMemo(
-    () => maps.filter((m) => mapIds.includes(m.map_id) || seats.some((s) => s.map_id === m.map_id)),
-    [maps, mapIds, seats]
-  );
+  // แผนผังของแอปนี้ (อัปโหลดที่หน้า Set — แยกจากแผนผังของ Monitoring Device) — เปิดแผนผังแรกเป็นค่าตั้งต้น
   const mapName = useCallback((id) => maps.find((m) => m.map_id === id)?.map_name || '', [maps]);
   useEffect(() => {
-    if (!seatMaps.some((m) => m.map_id === mapId) && seatMaps[0]) setMapId(seatMaps[0].map_id);
-  }, [seatMaps, mapId]);
+    if (!maps.some((m) => m.map_id === mapId) && maps[0]) setMapId(maps[0].map_id);
+  }, [maps, mapId]);
   const map = maps.find((m) => m.map_id === mapId) || null;
 
   // แถวตาราง = ทุกที่นั่ง + คนที่มียอดแต่ไม่มีที่นั่ง · เรียงยอดมากไปน้อยเป็นค่าตั้งต้น
@@ -166,7 +158,7 @@ export function SortDashboard() {
         <div className="dash-card sort-map-card">
           <div className="sort-card-head">
             <div className="sort-map-tabs">
-              {seatMaps.map((m) => (
+              {maps.map((m) => (
                 <button key={m.map_id} className={cn('sort-tab', m.map_id === mapId && 'active')} onClick={() => setMapId(m.map_id)}>
                   {m.map_name}
                 </button>
@@ -210,7 +202,7 @@ export function SortDashboard() {
                   {dt.th('qty', 'Sort', { className: 'text-end' })}
                   {dt.th('last', 'ล่าสุด')}
                   {dt.th('state', 'สถานะ')}
-                  {seatMaps.length > 1 && dt.th('map', 'แผนผัง')}
+                  {maps.length > 1 && dt.th('map', 'แผนผัง')}
                 </tr>
               </thead>
               <tbody>
@@ -227,7 +219,7 @@ export function SortDashboard() {
                     <td className="mono text-end"><b>{r.staff_code ? r.qty.toLocaleString() : '—'}</b></td>
                     <td className="mono">{r.last_at ? formatAgo(r.last_at) : '—'}</td>
                     <td><span className={cn('seat-state', r.state)}><i className={cn('seat-dot', r.state)} /> {SEAT_STATES[r.state].label}</span></td>
-                    {seatMaps.length > 1 && <td>{r.mapName || '—'}</td>}
+                    {maps.length > 1 && <td>{r.mapName || '—'}</td>}
                   </tr>
                 ))}
                 {board && dt.rows.length === 0 && (

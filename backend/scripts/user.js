@@ -7,6 +7,8 @@
 //   npm run user:disable -- <username>         ปิดบัญชี (มีผลทันที ไม่ต้องรอ token หมดอายุ)
 //   npm run user:card -- <username> [รหัสบัตร]  ผูกบัตร (เว้นรหัสบัตร = ถอดบัตร) · เก็บเป็น text ตรงตัว 0 นำหน้าไม่หาย
 //   npm run user:list                          ดูรายชื่อ
+//   ทุกคำสั่งใส่ --app <แอป> ได้: แต่ละแอปมีบัญชีของตัวเอง (login แยกแอป) · ไม่ใส่ = devices (Monitoring Device)
+//     เช่น npm run user:add -- --app buff-inspection <userid> <username> "<ชื่อ>"   = ADMIN คนแรกของแอป Buff / Inspection
 //
 // ⚠️ เป็นทางเดียวที่สร้าง ADMIN คนแรกได้ — หน้า Register สมัครได้แค่ USER / COMMON
 // ⚠️ ไม่รับรหัสผ่านทาง argument โดยตั้งใจ — ค้างอยู่ใน shell history ถามแบบไม่แสดงบนจอแทน
@@ -19,7 +21,8 @@
 const readline = require('readline');
 const env = require('../config/env');
 const { mem, initMemoryStore, saveStore } = require('../db/memory');
-const users = require('../db/users');
+const { forApp } = require('../db/users');
+const { APPS, isApp } = require('../services/apps');
 const { ROLES, MIN_PASSWORD, hashPassword, normalizeRfid } = require('../services/auth');
 
 // readline ที่ไม่ echo ตัวอักษร — แสดงแค่ข้อความคำถาม
@@ -55,16 +58,29 @@ async function assertBackendStopped() {
   }
 }
 
+let users = null; // ตารางผู้ใช้ของแอปที่เลือก (ตั้งใน main)
+
 const findByUsername = async (username) => {
   const u = await users.findByUsernameWithPassword(username);
   if (!u) throw new Error(`ไม่พบ ${username}`);
   return u;
 };
 
-const USAGE = 'ใช้: node scripts/user.js add <userid> <username> "<ชื่อ>" [role] [process] | passwd <username> | disable <username> | card <username> [รหัสบัตร] | list';
+const USAGE = 'ใช้: node scripts/user.js [--app <แอป>] add <userid> <username> "<ชื่อ>" [role] [process] | passwd <username> | disable <username> | card <username> [รหัสบัตร] | list';
 
 const main = async () => {
-  const [cmd, ...args] = process.argv.slice(2);
+  const argv = process.argv.slice(2);
+  // --app <แอป> / --app=<แอป> อยู่ตรงไหนก็ได้
+  let app = 'devices';
+  const i = argv.findIndex((a) => a === '--app' || a.startsWith('--app='));
+  if (i >= 0) {
+    const [flag, value] = argv.splice(i, argv[i] === '--app' ? 2 : 1);
+    app = flag === '--app' ? value ?? '' : flag.slice('--app='.length);
+  }
+  if (!isApp(app)) throw new Error(`--app ต้องเป็น ${Object.keys(APPS).join(' / ')}`);
+  users = forApp(app);
+  console.log(`[แอป] ${app} (${APPS[app]})`);
+  const [cmd, ...args] = argv;
   if (!cmd || (cmd !== 'list' && !args[0])) throw new Error(USAGE);
 
   const writes = cmd !== 'list';

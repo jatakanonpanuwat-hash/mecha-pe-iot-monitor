@@ -1,30 +1,35 @@
 // backend/db/logs.js — ประวัติการทำงาน (ตาราง logs / mem.logs) — ทุกการแก้ไขและทุกครั้งที่อุปกรณ์ล่ม/กลับมา
-// action ที่ใช้: added, updated, moved, deleted, imported, snapshot, down, up
+// action ที่ใช้: added, updated, moved, deleted, imported, snapshot, down, up, sort_seat, sort_map
+// แต่ละแอปมี Log ของตัวเอง (คอลัมน์ app — login แยกแอป) · หน้า Log / สถิติของ Monitoring Device อ่านแค่ app = devices
 'use strict';
 
 const { USE_DB } = require('../config/env');
 const { mem } = require('./memory');
 const { query, bulkInsert } = require('./pool');
 const { getCatalog } = require('./catalog');
+const { DEFAULT_APP } = require('../services/apps');
 
 const LOG_COLUMNS = 'id, timestamp, employee_id, employee_name, action, device_id, device_name, zone, floor, details, old_values, new_values';
 const LOG_IMPORT_FIELDS = ['timestamp', 'employee_id', 'employee_name', 'action', 'device_id',
   'device_name', 'zone', 'floor', 'details', 'old_values', 'new_values'];
 const MEM_LOG_LIMIT = 5000; // โหมดไฟล์เก็บล่าสุดไม่เกินเท่านี้
 
-async function listLogs({ limit = 200, deviceId = null } = {}) {
+// แถวในไฟล์ที่เขียนก่อนมีคอลัมน์ app = ของ Monitoring Device
+const appOf = (l) => l.app || DEFAULT_APP;
+
+async function listLogs({ limit = 200, deviceId = null, app = DEFAULT_APP } = {}) {
   const n = Math.min(Math.max(parseInt(limit, 10) || 200, 1), 1000);
   if (!USE_DB) {
-    const rows = deviceId ? mem.logs.filter((l) => l.device_id === deviceId) : mem.logs;
-    return [...rows].reverse().slice(0, n);
+    const rows = mem.logs.filter((l) => appOf(l) === app && (!deviceId || l.device_id === deviceId));
+    return rows.reverse().slice(0, n);
   }
   const rows = deviceId
-    ? await query(`SELECT ${LOG_COLUMNS} FROM logs WHERE device_id = ? ORDER BY id DESC LIMIT ?`, [deviceId, n])
-    : await query(`SELECT ${LOG_COLUMNS} FROM logs ORDER BY id DESC LIMIT ?`, [n]);
+    ? await query(`SELECT ${LOG_COLUMNS} FROM logs WHERE app = ? AND device_id = ? ORDER BY id DESC LIMIT ?`, [app, deviceId, n])
+    : await query(`SELECT ${LOG_COLUMNS} FROM logs WHERE app = ? ORDER BY id DESC LIMIT ?`, [app, n]);
   return Array.isArray(rows) ? rows : [];
 }
 
-// entry: { action, device_id?, device_name?, zone? (key — เก็บเป็นชื่อโซน), floor?, details?,
+// entry: { app? (ค่าเริ่มต้น devices), action, device_id?, device_name?, zone? (key — เก็บเป็นชื่อโซน), floor?, details?,
 //          employee_id?, employee_name?, old_values?, new_values? (object — เก็บเป็น JSON) }
 async function addLog(entry) {
   let zoneLabel = entry.zone || null;
@@ -33,6 +38,7 @@ async function addLog(entry) {
     if (z) zoneLabel = z.label;
   }
   const row = {
+    app: entry.app || DEFAULT_APP,
     employee_id: entry.employee_id || null,
     employee_name: entry.employee_name || null,
     action: entry.action,
@@ -67,13 +73,16 @@ async function replaceAllLogs(rows) {
       }
       return out;
     });
+  // แทนที่เฉพาะ Log ของ Monitoring Device — Log ของแอปอื่นอยู่ครบ
   if (!USE_DB) {
+    const others = mem.logs.filter((l) => appOf(l) !== DEFAULT_APP);
     mem.logs.length = 0;
-    clean.forEach((r, i) => mem.logs.push({ id: i + 1, ...r }));
+    mem.logs.push(...others);
+    clean.forEach((r) => mem.logs.push({ id: mem.logs.length + 1, ...r }));
     return { imported: clean.length, skipped: rows.length - clean.length };
   }
-  await query('DELETE FROM logs');
-  await query('ALTER TABLE logs AUTO_INCREMENT = 1');
+  await query('DELETE FROM logs WHERE app = ?', [DEFAULT_APP]);
+  await query('ALTER TABLE logs AUTO_INCREMENT = 1'); // MariaDB ปรับเป็น max(id)+1 เองถ้ายังมีแถวของแอปอื่น
   if (clean.length > 0) await bulkInsert('logs', LOG_IMPORT_FIELDS, clean);
   return { imported: clean.length, skipped: rows.length - clean.length };
 }
@@ -87,11 +96,11 @@ async function eventStats(days) {
   let rows;
   if (USE_DB) {
     rows = await query(
-      "SELECT timestamp, action, device_id, device_name FROM logs WHERE action IN ('down','up') AND timestamp >= ?",
-      [since]
+      "SELECT timestamp, action, device_id, device_name FROM logs WHERE app = ? AND action IN ('down','up') AND timestamp >= ?",
+      [DEFAULT_APP, since]
     );
   } else {
-    rows = mem.logs.filter((l) => (l.action === 'down' || l.action === 'up') && new Date(l.timestamp) >= since);
+    rows = mem.logs.filter((l) => appOf(l) === DEFAULT_APP && (l.action === 'down' || l.action === 'up') && new Date(l.timestamp) >= since);
   }
   const perDay = new Map();
   const perDevice = new Map();

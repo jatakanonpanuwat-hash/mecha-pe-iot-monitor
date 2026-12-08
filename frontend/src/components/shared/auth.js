@@ -1,11 +1,13 @@
 // frontend/src/components/shared/auth.js — context สิทธิ์ + กล่อง login (รหัสผ่าน / แตะบัตร / สมัคร) แบบหน้าเต็มและแบบหน้าต่าง + เมนูผู้ใช้บน TopBar
 //
-// session จริงอยู่ใน utils/auth.js (localStorage) — ไฟล์นี้แค่ UI · ต้อง login ก่อนเข้าทุกหน้า (RequireLogin ใน App.js)
-// LoginBox ใช้ร่วม 2 ที่: LoginPage (หน้าแรกก่อนเข้าระบบ) และ LoginModal (สลับบัญชีจากในแอป เช่น COMMON จะแก้ไข)
+// session จริงอยู่ใน utils/auth.js (localStorage แยกต่อแอป) — ไฟล์นี้แค่ UI · เข้าแอปไหนต้อง login ของแอปนั้น (AppGate ใน App.js)
+// LoginBox ใช้ร่วม 2 ที่: LoginPage (ก่อนเข้าแอป) และ LoginModal (สลับบัญชีจากในแอป เช่น COMMON จะแก้ไข)
+//   ทั้งคู่ login / สมัครกับแอปปัจจุบัน (utils/api.js ส่ง app ไปให้ backend)
 // สิทธิ์: ADMIN = ทุกอย่าง + ตั้งค่า + ผู้ใช้ · USER = เพิ่ม/ย้าย/แก้อุปกรณ์ · COMMON = login ได้แต่ดูอย่างเดียว
 // ⚠️ ซ่อนปุ่มตาม canEdit / isAdmin ไม่พอ — backend เช็คสิทธิ์ซ้ำทุกเส้น (middleware/auth.js)
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Activity, ChevronDown, CreditCard, KeyRound, LogIn, LogOut, UserPlus, UserRound, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Activity, ArrowLeft, ChevronDown, CreditCard, KeyRound, LogIn, LogOut, UserPlus, UserRound, X } from 'lucide-react';
 import { changeMyPassword, login, loginCard, logoutApi, register } from '../../utils/api';
 import { ROLE_LABEL, SELF_REGISTER_ROLES, canEdit, clearSession, isAdmin, setSession } from '../../utils/auth';
 import { confirmDialog } from '../ui/confirm';
@@ -51,30 +53,32 @@ export function LoginModal({ reason, onDone, onClose }) {
   );
 }
 
-/** หน้า login เต็มจอ (ก่อนเข้าระบบ) — ไม่มีปุ่มปิด เพราะยังไม่มีที่ให้กลับไป */
-export function LoginPage({ reason, onDone }) {
+/** หน้า login เต็มจอก่อนเข้าแอป — app = รายการจาก src/apps.js (ชื่อ / ไอคอน / สี) · ไม่มีปุ่มปิด มีลิงก์กลับหน้าเมนูแทน */
+export function LoginPage({ app, reason, onDone }) {
+  const Ico = app?.icon || Activity;
   return (
     <div className="cctv-app portal-page login-page">
       <div className="portal-brand">
-        <div className="brand-logo"><Activity /></div>
+        <div className="brand-logo" style={app?.color ? { background: app.color } : undefined}><Ico /></div>
         <div className="brand-text">
-          <b>MECHA PE IOT MONITOR</b>
-          <span>IT • NETWORK MONITOR</span>
+          <b>{app ? app.name : 'MECHA PE IOT MONITOR'}</b>
+          <span>MECHA PE IOT MONITOR</span>
         </div>
       </div>
       <div className="modal-box auth-box">
-        <LoginBox reason={reason} onDone={onDone} />
+        <LoginBox reason={reason} onDone={onDone} subtitle={app ? `เข้าสู่ระบบด้วยบัญชีของแอป ${app.name}` : undefined} />
       </div>
+      <Link to="/" className="login-back"><ArrowLeft size={14} /> กลับหน้าเมนูแอป</Link>
     </div>
   );
 }
 
 // ตัวกล่อง (หัว + แท็บ + ฟอร์ม) — onClose ไม่ส่งมา = ไม่มีปุ่มปิด
-function LoginBox({ reason, onDone, onClose }) {
+function LoginBox({ reason, onDone, onClose, subtitle = 'บัญชีของแต่ละแอปแยกกัน' }) {
   const [tab, setTab] = useState('password');
   const [info, setInfo] = useState('');
   const head = {
-    password: ['เข้าสู่ระบบ', 'เข้าสู่ระบบเพื่อเลือกแอปที่ต้องการใช้งาน'],
+    password: ['เข้าสู่ระบบ', subtitle],
     card: ['แตะบัตรพนักงาน', 'แตะบัตรที่เครื่องอ่าน หรือพิมพ์รหัสบัตรแล้วกด Enter'],
     register: ['สมัครบัญชี', 'สมัครเองได้สิทธิ์ User หรือ Common — สิทธิ์ Admin ให้ Admin ปรับให้'],
   }[tab];
@@ -350,7 +354,7 @@ export function ChangePasswordModal({ onDone, onClose }) {
 
 // ---------- เมนูผู้ใช้ + หน้าต่างเปลี่ยนรหัส (สำหรับหน้าที่ไม่ใช่ MonitorApp) ----------
 // คืน { menu, modal } — วาง menu ในแถบบน และ modal ไว้ใน ConfirmProvider (เปลี่ยนรหัสใช้ confirmDialog)
-// logout = ล้าง session แล้ว RequireLogin (App.js) พาไปหน้า login เอง
+// logout = ล้าง session ของแอปนี้ แล้ว AppGate (App.js) แสดงหน้า login ของแอปเอง — แอปอื่นยัง login อยู่
 export function useAccountMenu() {
   const [pwOpen, setPwOpen] = useState(false);
   const logout = () => {

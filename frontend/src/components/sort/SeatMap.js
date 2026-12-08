@@ -20,9 +20,6 @@ export function seatState(seat, count, idleMin, now = Date.now()) {
   return last && now - last <= idleMin * 60000 ? 'active' : 'idle';
 }
 
-// SORT_MAP_IDS (ค่าตั้ง) = map_id ของแผนผังที่แอปนี้ใช้ คั่นด้วย , — แผนผังมาจากชุดเดียวกับแอป Monitoring Device
-export const parseMapIds = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
-
 const clampPct = (v) => Math.round(Math.min(Math.max(v, 0), 100) * 1000) / 1000;
 const DRAG_PX = 4; // ขยับไม่ถึงนี้ = นับเป็นคลิก
 
@@ -57,7 +54,7 @@ export function SeatMap({ map, seats, countOf, stateOf, selectedId, onSelect, ed
     return { x: clampPct(((e.clientX - r.left) / r.width) * 100), y: clampPct(((e.clientY - r.top) / r.height) * 100) };
   };
 
-  if (!map) return <div className="seat-map-empty hint">ยังไม่มีแผนผัง — ADMIN อัปโหลดรูปแผนผังได้ที่แอป Monitoring Device → Settings</div>;
+  if (!map) return <div className="seat-map-empty hint">ยังไม่มีแผนผัง — ADMIN อัปโหลดรูปแผนผังได้ที่เมนู Set</div>;
 
   const onPinDown = (e, seat) => {
     e.stopPropagation();

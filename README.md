@@ -19,7 +19,7 @@ MECHA_PE_IOT_MONITOR/
 │   └── .env.example         ค่าตั้งทั้งหมดพร้อมคำอธิบาย
 ├── frontend/                React (CRA) — homepage /MECHA-PE-IOT-MONITOR
 │   └── src/
-│       ├── index.js, App.js       จุดเริ่ม + router (/login → / เมนูแอป → /devices, /buff-inspection)
+│       ├── index.js, App.js       จุดเริ่ม + router (/ เมนูแอป → /devices, /buff-inspection — login แยกแอป)
 │       ├── apps.js                รายชื่อแอปบนหน้าเมนู
 │       ├── components/            MonitorApp + layout/ map/ devices/ pages/ settings/ shared/ table/ ui/
 │       ├── utils/api.js           ฟังก์ชันเรียก API ทั้งหมด
@@ -108,8 +108,12 @@ Alias /MECHA-PE-IOT-MONITOR "D:/SCRIPT/WEB/MECHA_PE_IOT_MONITOR/frontend/build"
 
 ## Login และสิทธิ์
 
-ต้อง login ก่อนใช้งานทุกหน้า: เปิดเว็บ → หน้า login → หน้าเมนูแอป (`/`) → กดการ์ดเข้าแอป (`/devices` — อุปกรณ์และ Monitor ห้อง / ตู้ · `/buff-inspection` — Monitoring Buff/Inspection ยังเป็นหน้าว่าง)
-backend ปฏิเสธทุก `/api` ที่ไม่มี token (401) ยกเว้น `/auth/*` และ `/health` · สคริปต์ที่ส่ง `x-admin-secret` ผ่านได้ · ไฟล์ใน `/api/uploads` (รูปแผนผัง) ยังเปิดได้โดยไม่ต้องมี token เพราะ `<img>` แนบ token ไม่ได้
+**login แยกแอป:** เปิดเว็บ → หน้าเมนูแอป (`/` ไม่ต้อง login) → กดการ์ดเข้าแอป → login ด้วยบัญชีของแอปนั้น (`/devices` — อุปกรณ์และ Monitor ห้อง / ตู้ · `/buff-inspection` — Dashboard การ Sort)
+- แต่ละแอปมีบัญชีของตัวเอง: ตาราง `users` = Monitoring Device (บัญชีเดิมทั้งหมด), `buff_users` = Buff / Inspection · role เป็นสิทธิ์ภายในแอปนั้น
+- token ฝังแอปไว้ — token ของแอปไหนเรียกได้เฉพาะ API ของแอปนั้น (403) · API ของ Buff / Inspection อยู่ใต้ `/sort` ทั้งหมด ที่เหลือเป็นของ Monitoring Device · `/auth/*`, `/users`, `/network` ใช้ได้ทุกแอป (`backend/services/apps.js`)
+- สร้างบัญชีจากเครื่อง server: `npm run user:add -- --app buff-inspection <userid> <username> "<ชื่อ>"` (ไม่ใส่ `--app` = Monitoring Device) — `--app` ใช้กับ `user:passwd` / `user:disable` / `user:card` / `user:list` ได้ด้วย
+
+backend ปฏิเสธทุก `/api` ที่ไม่มี token (401) ยกเว้น `/auth/*` และ `/health` · สคริปต์ที่ส่ง `x-admin-secret` ผ่านได้ทุกแอป · ไฟล์ใน `/api/uploads` (รูปแผนผัง) ยังเปิดได้โดยไม่ต้องมี token เพราะ `<img>` แนบ token ไม่ได้
 
 | role | ทำอะไรได้ |
 | ---- | -------- |
@@ -146,13 +150,13 @@ IP ของ mock ตั้งใจให้ได้สถานะต่า�
 | GET | `/health` | | ตรวจสถานะ + เชื่อม DB | system |
 | GET | `/network` | | อินเทอร์เน็ต / WiFi / IP ของเครื่อง server + IP ผู้เปิดเว็บ (แถบล่าง) | system |
 | GET | `/admin/check` | admin | ตรวจรหัสผู้ดูแล (`x-admin-secret`) | system |
-| POST | `/auth/login` | | `{ username, password }` → `{ token, user }` (ผิดเกิน 10 ครั้ง/15 นาที ต่อ IP+username = 429) | auth |
-| POST | `/auth/login-card` | | `{ rfid }` → `{ token, user }` (ค้นจากรหัสบัตรอย่างเดียว) | auth |
-| POST | `/auth/register` | | สมัครเอง `{ userid, username, password, name, role: USER\|COMMON, process?, rfid? }` | auth |
+| POST | `/auth/login` | | `{ username, password, app? }` → `{ token, user }` (`app` = key แอป ว่าง = devices · ค้นในบัญชีของแอปนั้น) (ผิดเกิน 10 ครั้ง/15 นาที ต่อ IP+username = 429) | auth |
+| POST | `/auth/login-card` | | `{ rfid, app? }` → `{ token, user }` (ค้นจากรหัสบัตรอย่างเดียว) | auth |
+| POST | `/auth/register` | | สมัครเอง `{ userid, username, password, name, role: USER\|COMMON, process?, rfid?, app? }` | auth |
 | GET | `/auth/me` | login | ผู้ใช้ปัจจุบัน (role ล่าสุด — ไม่มีรหัสบัตร) | auth |
 | POST | `/auth/password` | login | เปลี่ยนรหัสผ่านตัวเอง `{ old_password, new_password }` → token ใหม่ | auth |
 | POST | `/auth/logout` | login | บันทึก log การออกจากระบบ (token ลบที่เครื่องผู้ใช้) | auth |
-| GET | `/users` | admin | รายชื่อผู้ใช้ (มีรหัสบัตร — เส้นเดียวที่ส่ง) | users |
+| GET | `/users` | admin | รายชื่อผู้ใช้**ของแอปที่ login** (มีรหัสบัตร — เส้นเดียวที่ส่ง) · x-admin-secret ระบุ `?app=` | users |
 | PATCH | `/users/:userid` | admin | แก้ `{ name, role, process, isActive, rfid, password }` เฉพาะที่ส่ง — `rfid: ''` = ถอดบัตร · ลดสิทธิ์/ปิดบัญชีตัวเองไม่ได้ (409) | users |
 | GET | `/devices` | | รายการอุปกรณ์ (`?map_id=` กรองตามแผนผัง) | devices |
 | GET | `/devices/:id` | | อุปกรณ์ตัวเดียว | devices |
@@ -211,13 +215,20 @@ IP ของ mock ตั้งใจให้ได้สถานะต่า�
 | POST | `/sort/seats` | admin | เพิ่มที่นั่ง `{ label, map_id, x_percent, y_percent, staff_code, staff_name, remark }` — ชื่อซ้ำในแผนผัง / รหัสพนักงานซ้ำ = 409 | sort |
 | PUT | `/sort/seats/:id` | admin | แก้ / ลากย้ายที่นั่ง (ส่งเฉพาะที่จะแก้) — ย้ายอย่างเดียวไม่ลง Log | sort |
 | DELETE | `/sort/seats/:id` | admin | ลบที่นั่ง | sort |
+| GET | `/sort/settings` | | เวลากะ / นาทีไม่เคลื่อนไหว / รอบดึงยอด (`SORT_*`) | sort |
+| PUT | `/sort/settings` | admin | บันทึก `SORT_*` (ตรวจทุกค่าก่อนบันทึก) | sort |
+| GET | `/sort/maps` | | แผนผังของแอป Buff / Inspection (แยกจาก `/maps`) | sort |
+| POST | `/sort/maps` | admin | อัปโหลดแผนผัง (multipart `image` + `map_name`) | sort |
+| PUT | `/sort/maps/:id` | admin | เปลี่ยนชื่อ `{ map_name }` | sort |
+| POST | `/sort/maps/:id/image` | admin | เปลี่ยนรูป (ที่นั่งอยู่ครบ) | sort |
+| DELETE | `/sort/maps/:id` | admin | ลบแผนผัง + รูป — ยังมีที่นั่ง = 409 | sort |
 | GET | `/uploads/<ไฟล์>` | | ไฟล์ที่อัปโหลด (รูปแผนผัง / ไอคอน / คู่มือ) — Express เสิร์ฟ static พร้อม `nosniff` + CSP sandbox | index.js |
 
 ## Dashboard การ Sort (แอป Buff / Inspection)
 
 - ซ้าย: แผนผัง + หมุดที่นั่งพนักงาน (สีเขียว = กำลัง Sort, ส้ม = ไม่มียอดเพิ่มเกิน `SORT_IDLE_MIN` นาที, เทาเส้นประ = ที่นั่งว่าง) · ขวา: ยอด Sort รายคนของกะนี้ (มาตรฐานตาราง + Excel)
 - ยอดรีเซ็ตตามกะ: ตั้งเวลาเริ่มกะเช้า / กะดึกที่เมนู Set (ADMIN) — กะดึกจบเมื่อกะเช้าวันถัดไปเริ่ม · ไม่มีเป้าต่อคน
-- ที่นั่ง (ADMIN, เมนู Set): คลิกบนแผนผังเพื่อเพิ่ม · ลากเพื่อย้าย · ผูกรหัสพนักงาน (ต้องตรงกับรหัสใน AS400) — ใช้รูปแผนผังชุดเดียวกับแอป Monitoring Device
+- ที่นั่ง (ADMIN, เมนู Set): คลิกบนแผนผังเพื่อเพิ่ม · ลากเพื่อย้าย · ผูกรหัสพนักงาน (ต้องตรงกับรหัสใน AS400) — แผนผังของแอปนี้อัปโหลดที่เมนู Set (แยกจากแผนผังของ Monitoring Device)
 - ต้นทางยอด (`SORT_SOURCE` ใน `.env`): `mock` = ข้อมูลตัวอย่าง (ค่าเริ่มต้นโหมดไฟล์) · `off` = ไม่ดึง (ค่าเริ่มต้นโหมด DB) · `as400` = **ยังไม่ได้ทำ** รอรายละเอียดจากทีม AS400 แล้วเขียนใน `fetchFromAs400` (`backend/services/sortSync.js`)
 - backend ดึงยอดทุก `SORT_SYNC_SEC` วินาทีเก็บไว้ใน RAM — หน้าเว็บไม่ยิง AS400 ตรง, AS400 ล่ม = จอยังเห็นยอดล่าสุดพร้อมแจ้งเตือน
 
